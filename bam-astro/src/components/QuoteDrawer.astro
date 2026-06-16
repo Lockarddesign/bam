@@ -1,0 +1,126 @@
+---
+/**
+ * QuoteDrawer — slide-in lead form, styled after the LDCo FloatingCTA sidebar.
+ * Mount ONCE per page (commercial variant in BaseLayout, residential in
+ * ResidentialLayout). Any element with `data-open-quote` opens it; keep the
+ * element's `href="/contact/"` as a no-JS fallback.
+ */
+import QuoteForm from './QuoteForm.astro';
+
+interface Props {
+  variant?: 'commercial' | 'residential';
+}
+const { variant = 'commercial' } = Astro.props;
+const isResidential = variant === 'residential';
+
+const eyebrow = isResidential ? 'Free Estimate' : 'Request a Site Visit';
+const heading = isResidential ? 'Get a free home estimate' : 'Request an assessment';
+const blurb = isResidential
+  ? 'Tell us a bit about your home and our team will follow up. No obligation.'
+  : 'Send this over and our commercial team will respond within one business day.';
+
+// Panel + chrome theme per silo
+const panel = isResidential
+  ? 'bg-white border-l res-border-cream'
+  : 'bg-dark border-l border-white/10';
+const closeBtn = isResidential
+  ? 'text-[#9b9384] hover:text-[var(--color-sage-deep)]'
+  : 'text-white/40 hover:text-white';
+const headBorder = isResidential ? 'res-border-cream' : 'border-white/10';
+const titleText = isResidential ? 'res-text-ink' : 'text-white';
+const blurbText = isResidential ? 'res-text-ink/55' : 'text-white/45';
+---
+
+<div id="quote-drawer-root" class="pointer-events-none fixed inset-0" style="z-index:9999" data-open="false" aria-hidden="true" inert>
+  <!-- Scrim -->
+  <button
+    type="button"
+    id="quote-drawer-scrim"
+    class="absolute inset-0 bg-black/50 backdrop-blur-[3px] opacity-0 transition-opacity duration-300 data-[open=true]:opacity-100"
+    aria-label="Close form"
+    tabindex="-1"
+  ></button>
+
+  <!-- Panel -->
+  <aside
+    id="quote-drawer-panel"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="quote-drawer-title"
+    class={`absolute right-0 top-0 h-[100svh] w-full max-w-[460px] lg:max-w-[560px] translate-x-full overflow-y-auto shadow-2xl transition-transform duration-300 ease-out ${panel}`}
+  >
+    <div class="p-6 sm:p-8">
+      <button
+        type="button"
+        id="quote-drawer-close"
+        class={`absolute right-5 top-5 inline-flex h-9 w-9 items-center justify-center rounded-full transition-colors ${closeBtn}`}
+        aria-label="Close"
+      >
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+
+      <!-- Header -->
+      <div class={`flex items-start gap-3.5 border-b pb-5 mb-6 pr-8 ${headBorder}`}>
+        <img src="/bam-logo.webp" alt="" width="40" height="40" class="w-10 h-10 flex-shrink-0 object-contain" />
+        <div>
+          <p id="quote-drawer-title" class={`text-lg sm:text-xl font-bold leading-tight ${titleText}`}>{heading}</p>
+          <p class={`mt-1 text-sm leading-relaxed ${blurbText}`}>{blurb}</p>
+        </div>
+      </div>
+
+      <QuoteForm variant={variant} />
+    </div>
+  </aside>
+</div>
+
+<script>
+  const root = document.getElementById('quote-drawer-root');
+  const panel = document.getElementById('quote-drawer-panel');
+  const scrim = document.getElementById('quote-drawer-scrim');
+  const closeBtn = document.getElementById('quote-drawer-close');
+  let lastFocused: HTMLElement | null = null;
+
+  function openDrawer() {
+    if (!root || !panel || !scrim) return;
+    lastFocused = document.activeElement as HTMLElement | null;
+    root.dataset.open = 'true';
+    root.setAttribute('aria-hidden', 'false');
+    root.removeAttribute('inert');
+    root.classList.remove('pointer-events-none');
+    root.classList.add('pointer-events-auto');
+    scrim.dataset.open = 'true';
+    panel.classList.remove('translate-x-full');
+    panel.classList.add('translate-x-0');
+    document.body.style.overflow = 'hidden';
+    setTimeout(() => {
+      panel.querySelector<HTMLElement>('input, select, textarea, button')?.focus();
+    }, 200);
+  }
+
+  function closeDrawer() {
+    if (!root || !panel || !scrim) return;
+    root.dataset.open = 'false';
+    root.setAttribute('aria-hidden', 'true');
+    root.setAttribute('inert', '');
+    scrim.dataset.open = 'false';
+    panel.classList.add('translate-x-full');
+    panel.classList.remove('translate-x-0');
+    document.body.style.overflow = '';
+    root.classList.add('pointer-events-none');
+    root.classList.remove('pointer-events-auto');
+    lastFocused?.focus();
+  }
+
+  document.addEventListener('click', (e) => {
+    const trigger = (e.target as HTMLElement).closest('[data-open-quote]');
+    if (trigger) {
+      e.preventDefault();
+      openDrawer();
+    }
+  });
+  scrim?.addEventListener('click', closeDrawer);
+  closeBtn?.addEventListener('click', closeDrawer);
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && root?.dataset.open === 'true') closeDrawer();
+  });
+</script>

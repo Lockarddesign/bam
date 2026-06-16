@@ -60,7 +60,7 @@ const industryIconMap: Record<string, string> = {
 };
 ---
 
-<!-- Mobile utility bar — hides on scroll -->
+<!-- Mobile utility bar, hides on scroll -->
 <div id="utility-bar" class="w-full bg-[#080E0D] border-b border-white/[0.06] font-sans md:hidden">
   <div class="flex items-center justify-center py-1.5 gap-3 flex-wrap px-4">
     <div class="flex items-center gap-1.5">
@@ -95,7 +95,9 @@ const industryIconMap: Record<string, string> = {
   </div>
 </div>
 
-<!-- Desktop utility bar (unchanged) -->
+<!-- Sticky header wrapper: desktop utility bar + main nav stick together -->
+<div id="sticky-header" class="sticky top-0 z-40">
+<!-- Desktop utility bar -->
 <div class="w-full bg-dark border-b border-primary/30 min-h-[36px] py-1.5 font-sans hidden md:flex items-center">
   <div class="w-full px-6 lg:px-12 flex items-center justify-between">
     <div class="flex items-center gap-3">
@@ -170,7 +172,7 @@ const industryIconMap: Record<string, string> = {
 </div>
 
 <!-- Main header -->
-<header id="main-header" class="sticky top-0 left-0 right-0 z-40 transition-all duration-300 border-b border-[#1e483b] bg-primary font-sans">
+<header id="main-header" class="transition-all duration-300 border-b border-[#1e483b] bg-primary font-sans">
   <div class="w-full px-6 md:px-10 lg:px-12">
     <div class="flex items-center justify-between h-16 md:h-[72px]">
 
@@ -615,6 +617,8 @@ const industryIconMap: Record<string, string> = {
     </div>
   </div>
 </header>
+</div>
+<!-- /sticky-header wrapper -->
 
 <script>
   const btn = document.getElementById('mobile-menu-btn');
@@ -748,7 +752,7 @@ const industryIconMap: Record<string, string> = {
     opacity: 0;
   }
 
-  /* Resources dropdown — minimal text-only */
+  /* Resources dropdown, minimal text-only */
   .resources-dropdown-panel {
     background-color: #0B1110;
     border: 1px solid rgba(167, 215, 197, 0.15);

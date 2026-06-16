@@ -17,6 +17,7 @@ import '../styles/global.css';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import MobileBottomBar from '../components/MobileBottomBar.astro';
+import QuoteDrawer from '../components/QuoteDrawer.astro';
 import { siteConfig } from '../config/site.config';
 
 interface Props {
@@ -31,7 +32,7 @@ interface Props {
 }
 
 const {
-  title = 'Residential HVAC | BAM — Building & Air Maintenance',
+  title = 'Residential HVAC | BAM, Building & Air Maintenance',
   description = 'Residential heating, cooling, and indoor air quality services in Schuylkill County and surrounding Pennsylvania. [PLACEHOLDER copy pending owner answers]',
   image = '/bam-logo.webp',
   canonicalURL = new URL(Astro.url.pathname, Astro.site).toString(),
@@ -87,5 +88,6 @@ const imageUrl = new URL(image, Astro.site).toString();
 
     {!bare && <Footer />}
     {!bare && <MobileBottomBar />}
+    {!bare && <QuoteDrawer variant="residential" />}
   </body>
 </html>

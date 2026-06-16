@@ -1,0 +1,122 @@
+---
+/**
+ * QuoteForm — the lead form rendered inside QuoteDrawer, styled after the LDCo
+ * FloatingCTA sidebar. Silo-aware: `variant="commercial"` (default) carries the
+ * BAM OPS commercial field names; `variant="residential"` matches the
+ * residential page forms. Field names must stay exactly as-is so leads route
+ * to BAM OPS correctly.
+ */
+import { siteConfig } from '../config/site.config';
+
+interface Props {
+  variant?: 'commercial' | 'residential';
+}
+const { variant = 'commercial' } = Astro.props;
+const isResidential = variant === 'residential';
+
+const formName = isResidential ? 'residential-drawer-quote' : 'site-visit-drawer';
+const submitLabel = isResidential ? 'Get a Free Estimate' : 'Request a Site Visit';
+
+const facilityTypes = [
+  ['healthcare', 'Healthcare / Hospital'],
+  ['education', 'Education (K-12 / Higher Ed)'],
+  ['government', 'Government / Secure Facility'],
+  ['industrial', 'Industrial / Manufacturing'],
+  ['commercial', 'Commercial Real Estate'],
+  ['data-center', 'Data Center'],
+  ['senior-care', 'Senior Living / Assisted Living'],
+  ['food-processing', 'Food Processing'],
+  ['cold-storage', 'Cold Storage / Refrigeration'],
+  ['lab', 'Lab / Life Sciences'],
+  ['retail', 'Retail / Multi-Site'],
+  ['other', 'Other'],
+];
+const residentialServices = siteConfig.residential?.services ?? [];
+
+// LDCo-style theme tokens per silo
+const field = isResidential
+  ? 'w-full bg-[#faf8f3] border res-border-cream rounded-[10px] px-3.5 py-2.5 text-sm res-text-ink placeholder:text-gray-400 focus:outline-none focus:border-[var(--color-sage-deep)] transition-colors'
+  : 'w-full bg-white/[0.06] border border-white/10 rounded-[10px] px-3.5 py-2.5 text-sm text-white placeholder:text-white/25 focus:outline-none focus:border-mint transition-colors';
+const label = isResidential
+  ? 'block text-[11px] font-semibold uppercase tracking-[0.08em] res-text-ink/70 mb-1.5'
+  : 'block text-[11px] font-semibold uppercase tracking-[0.08em] text-white/65 mb-1.5';
+const submit = isResidential
+  ? 'w-full inline-flex items-center justify-center gap-2 rounded-full bg-[var(--color-sage-deep)] text-white font-bold text-sm py-3.5 mt-1 hover:-translate-y-px hover:shadow-lg hover:shadow-[var(--color-sage-deep)]/25 transition-all'
+  : 'w-full inline-flex items-center justify-center gap-2 rounded-full bg-mint text-primary font-bold text-sm py-3.5 mt-1 hover:-translate-y-px hover:shadow-lg hover:shadow-mint/20 transition-all';
+const checkText = isResidential ? 'res-text-ink/75' : 'text-white/70';
+const accentCheck = isResidential ? 'accent-[var(--color-sage-deep)]' : 'accent-mint';
+---
+
+<form
+  name={formName}
+  method="POST"
+  action="/thank-you/"
+  data-netlify="true"
+  netlify-honeypot="bot-field"
+  class="flex flex-col gap-3.5"
+>
+  <input type="hidden" name="form-name" value={formName} />
+  <p class="hidden"><label>Don't fill this out: <input name="bot-field" /></label></p>
+
+  <div>
+    <label for={`qf-${variant}-name`} class={label}>Full Name *</label>
+    <input id={`qf-${variant}-name`} name="name" type="text" required placeholder="Jane Smith" class={field} />
+  </div>
+
+  <div class="grid grid-cols-2 gap-3.5">
+    <div>
+      <label for={`qf-${variant}-phone`} class={label}>Phone{isResidential ? ' *' : ''}</label>
+      <input id={`qf-${variant}-phone`} name="phone" type="tel" required={isResidential} placeholder="(570) 555-1234" class={field} />
+    </div>
+    <div>
+      <label for={`qf-${variant}-email`} class={label}>Email{isResidential ? '' : ' *'}</label>
+      <input id={`qf-${variant}-email`} name="email" type="email" required={!isResidential} placeholder="jane@example.com" class={field} />
+    </div>
+  </div>
+
+  {isResidential ? (
+    <div>
+      <label for="qf-residential-service" class={label}>Service</label>
+      <select id="qf-residential-service" name="service" class={`${field} cursor-pointer [&>option]:bg-white [&>option]:text-[#2b2b2b]`}>
+        <option value="">Choose one</option>
+        {residentialServices.map((s: any) => (
+          <option value={s.slug}>{s.title}</option>
+        ))}
+        <option value="not-sure">Not sure yet</option>
+      </select>
+    </div>
+  ) : (
+    <div>
+      <label for="qf-commercial-facility" class={label}>Facility Type</label>
+      <select id="qf-commercial-facility" name="facility_type" class={`${field} cursor-pointer [&>option]:bg-dark [&>option]:text-white`}>
+        <option value="">Select facility type</option>
+        {facilityTypes.map(([v, l]) => (
+          <option value={v}>{l}</option>
+        ))}
+      </select>
+    </div>
+  )}
+
+  <div>
+    <label for={`qf-${variant}-msg`} class={label}>{isResidential ? 'How can we help?' : 'What do you need?'}</label>
+    <textarea
+      id={`qf-${variant}-msg`}
+      name={isResidential ? 'summary' : 'describe_your_needs'}
+      rows="3"
+      placeholder={isResidential ? 'Tell us a bit about your home and what you are looking for.' : 'Describe your facility, compliance concerns, or what you are looking for from BAM.'}
+      class={`${field} resize-none`}
+    ></textarea>
+  </div>
+
+  {!isResidential && (
+    <label class="flex items-start gap-2.5 cursor-pointer">
+      <input type="checkbox" name="on_site_auditor" value="yes" class={`mt-0.5 w-4 h-4 ${accentCheck}`} />
+      <span class={`text-[13px] leading-snug ${checkText}`}>I'd like an on-site auditor to assess my facility.</span>
+    </label>
+  )}
+
+  <button type="submit" class={submit}>
+    {submitLabel}
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+  </button>
+</form>
