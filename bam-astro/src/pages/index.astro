@@ -3,167 +3,164 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import YouTubeEmbed from '../components/YouTubeEmbed.astro';
 import FAQ from '../components/FAQ.astro';
 import { siteConfig } from '../config/site.config';
-import { getPublishedPosts } from '../utils/posts';
+import { guideSeries } from '../data/guideSeries';
+import { getCollection } from 'astro:content';
 
-const coreServices = siteConfig.services.filter(s => s.category === 'core');
-const specialtyServices = siteConfig.services.filter(s => s.category === 'specialty');
-const allDisplayServices = [...coreServices, ...specialtyServices.filter(s => s.id === 'dampers')];
+const posts = (await getCollection('blog')).filter(p => !p.data.draft);
+const now = Date.now();
+const guides = guideSeries
+  .map(slug => posts.find(p => p.slug === slug))
+  .filter((p): p is (typeof posts)[number] => Boolean(p) && p!.data.date.getTime() <= now);
 
-const allPosts = await getPublishedPosts();
-
-const serviceIconMap: Record<string, string> = {
-  'cooling-tower': `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>`,
-  'chiller': `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h20"/><path d="M12 2v20"/><path d="m4.93 4.93 14.14 14.14"/><path d="m19.07 4.93-14.14 14.14"/></svg>`,
-  'ahu': `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/></svg>`,
-  'ducts': `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2"/><path d="M9.6 4.6A2 2 0 1 1 11 8H2"/><path d="M12.6 19.4A2 2 0 1 0 14 16H2"/></svg>`,
-  'iaq': `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>`,
-  'mold': `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>`,
-  'pm': `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>`,
-  'hepa': `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m6.08 9.5-3.5 1.6a1 1 0 0 0 0 1.81l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9a1 1 0 0 0 0-1.83l-3.5-1.59"/><path d="m6.08 14.5-3.5 1.6a1 1 0 0 0 0 1.81l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9a1 1 0 0 0 0-1.83l-3.5-1.59"/></svg>`,
-  'dampers': `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>`,
-  'epoxy': `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m6.08 9.5-3.5 1.6a1 1 0 0 0 0 1.81l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9a1 1 0 0 0 0-1.83l-3.5-1.59"/><path d="m6.08 14.5-3.5 1.6a1 1 0 0 0 0 1.81l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9a1 1 0 0 0 0-1.83l-3.5-1.59"/></svg>`,
-  'tubes': `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>`,
-  'basin': `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/></svg>`,
-};
-
-const industryIconMap: Record<string, string> = {
-  'healthcare': `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.8 2.3A.3.3 0 1 0 5 2H4a2 2 0 0 0-2 2v5a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6V4a2 2 0 0 0-2-2h-1a.2.2 0 1 0 .3.3"/><path d="M8 15v1a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6v-4"/><path d="M22 10 A2 2 0 0 1 20 12 A2 2 0 0 1 18 10 A2 2 0 0 1 22 10z"/></svg>`,
-  'k12': `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>`,
-  'higher-ed': `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01"/><path d="M16 6h.01"/><path d="M12 6h.01"/><path d="M12 10h.01"/><path d="M12 14h.01"/><path d="M16 10h.01"/><path d="M16 14h.01"/><path d="M8 10h.01"/><path d="M8 14h.01"/></svg>`,
-  'government': `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="3" x2="21" y1="22" y2="22"/><line x1="6" x2="6" y1="18" y2="11"/><line x1="10" x2="10" y1="18" y2="11"/><line x1="14" x2="14" y1="18" y2="11"/><line x1="18" x2="18" y1="18" y2="11"/><polygon points="12 2 20 7 4 7"/></svg>`,
-  'industrial': `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M17 18h1"/><path d="M12 18h1"/><path d="M7 18h1"/></svg>`,
-  'commercial': `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect width="16" height="20" x="4" y="2" rx="2" ry="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01"/><path d="M16 6h.01"/><path d="M12 6h.01"/><path d="M12 10h.01"/><path d="M12 14h.01"/><path d="M16 10h.01"/><path d="M16 14h.01"/><path d="M8 10h.01"/><path d="M8 14h.01"/></svg>`,
-  'retail': `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>`,
-  'senior-care': `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M12 5 9.04 7.96a2.17 2.17 0 0 0 0 3.08v0c.82.82 2.13.85 3 .07l2.07-1.9a2.82 2.82 0 0 1 3.79 0l2.96 2.66"/><path d="m18 15-2-2"/><path d="m15 18-2-2"/></svg>`,
-  'cold-storage': `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>`,
-  'education': `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>`,
-  'food-processing': `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 11h.01"/><path d="M11 15h.01"/><path d="M16 16h.01"/><path d="m2 16 20 6-6-20A20 20 0 0 0 2 16"/><path d="M5.71 17.11a17.04 17.04 0 0 1 11.4-11.4"/></svg>`,
-  'data-centers': `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="8" x="2" y="2" rx="2" ry="2"/><rect width="20" height="8" x="2" y="14" rx="2" ry="2"/><line x1="6" x2="6.01" y1="6" y2="6"/><line x1="6" x2="6.01" y1="18" y2="18"/></svg>`,
-  'labs': `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2v7.527a2 2 0 0 1-.211.896L4.72 20.55a1 1 0 0 0 .9 1.45h12.76a1 1 0 0 0 .9-1.45l-5.069-10.127A2 2 0 0 1 14 9.527V2"/><path d="M8.5 2h7"/><path d="M7 16h10"/></svg>`,
-};
-
-const homeFaqs = [
-  { question: 'Do you work on homes as well as commercial facilities?', answer: 'Yes, in Schuylkill County. Our commercial work covers hospitals, K-12 districts, universities, federal facilities, and manufacturing plants across PA, NJ, MD, DE, and Southern NY. For homeowners in Schuylkill County we offer whole home duct cleaning, indoor air quality, dryer vent cleaning, air sampling, and maintenance plans, done to the same NADCA standard. We do not install or repair residential heating and cooling equipment.' },
-  { question: 'How do your HVAC restoration services support Joint Commission compliance for healthcare facilities?', answer: 'Our HVAC restoration directly aligns with Joint Commission survey requirements by ensuring sterile environments, proper system pressurization, and the complete elimination of microbial growth. We provide rigorous documentation and post-remediation verification for every project. Our "do no harm" philosophy guarantees that our OSHA-30 certified technicians treat your medical mechanical rooms with the absolute highest level of precision and care.' },
-  { question: "Can commercial coil and chiller refurbishment actually reduce our facility's HVAC energy spend?", answer: "Yes. Deep cleaning and structural refurbishment of air handling units, coils, and chillers restores maximum airflow and thermal transfer. This drastically reduces the mechanical load, extending the equipment's lifespan and clawing back significant portions of your HVAC energy budget. Every recommendation BAM makes is tied directly to measurable energy spend reduction and protecting your long-term mechanical assets." },
-  { question: 'Are your technicians cleared to work in high-security federal and government buildings?', answer: 'Yes. BAM operates with federal-level discretion and discipline, having successfully executed months of complex restoration work inside highly secure government environments. We bring this exact same standard of zero shortcuts, stringent documentation, and absolute precision to every hospital, school, and manufacturing plant we service.' },
-  { question: 'How does commercial cooling tower restoration impact manufacturing production downtime?', answer: 'Our restoration process is engineered to minimize or eliminate operational downtime, actively preventing the catastrophic daily losses associated with sudden process cooling failures. We use specialized epoxy coatings, basin restorations, and precise project management to rebuild your infrastructure efficiently. BAM acts as a long-term maintenance partner, replacing unexpected mechanical emergencies with predictable, budgeted forecasting.' },
-  { question: 'What certifications do BAM technicians hold for commercial duct cleaning and indoor air quality?', answer: 'BAM is a NADCA-certified firm, and our technicians hold Universal EPA and OSHA-30 certifications. We execute all indoor air quality testing, mold remediation, and duct cleaning services in strict alignment with ASHRAE standards and LEED Indoor Environmental Quality guidelines. Built by technicians, our leadership prioritizes deep technical competence and ethical long-term stewardship over short-sighted financial gain.' },
+const refurbished = [
+  {
+    title: 'Cooling towers',
+    body: 'Epoxy coating and lining, basin restoration and structural repair to stop leaks and corrosion.',
+    href: '/services/cooling-tower/',
+    link: 'Cooling tower refurbishment',
+  },
+  {
+    title: 'Chillers',
+    body: 'Tube brushing and descaling to get heat transfer back and bring energy use down.',
+    href: '/services/chiller/',
+    link: 'Chiller refurbishment',
+  },
+  {
+    title: 'Air handlers and coils',
+    body: 'Deep cleaning and structural refurbishment of the unit and its coils to restore airflow.',
+    href: '/services/ahu/',
+    link: 'Air handler refurbishment',
+  },
 ];
 
-import SectionCta from '../components/SectionCta.astro';
+const governmentFacts = [
+  { term: 'PA COSTARS vendor', detail: 'COSTARS members can buy from BAM through the program.' },
+  { term: 'OSHA 30 technicians', detail: 'Universal EPA certified, working for a NADCA certified firm.' },
+  { term: 'Closeout package on every job', detail: 'Before and after photos, findings and compliance notes.' },
+];
+
+const steps = [
+  { title: 'Diagnose', body: 'Technicians perform airflow testing, coil inspection, static pressure checks, and IAQ assessments.', img: '/images/jobs/evaporator-coil-housing-access-panel_11-04-2025.jpg', alt: 'Evaporator coil housing with access panel open for inspection' },
+  { title: 'Document', body: 'We provide detailed before-photos, findings, compliance notes, and transparent reporting.', img: '/images/jobs/rectangular-duct-interior-pre-cleaning_05-05-2025.jpg', alt: 'Rectangular duct interior before cleaning showing debris buildup' },
+  { title: 'Restore', body: 'Certified technicians restore coils, cooling towers, ducts, and mechanical components.', img: '/images/jobs/insulated-duct-interior-post-cleaning-2_05-05-2025.jpg', alt: 'Clean insulated duct interior after restoration' },
+  { title: 'Verify', body: 'After-photos, airflow recovery, and a full compliance closeout package.', img: '/images/jobs/clean-plenum-interior-new-liner_05-05-2025.jpg', alt: 'Clean plenum interior with new liner after restoration' },
+];
+
+const industryOrder = ['government', 'healthcare', 'education'];
+const industries = [
+  ...industryOrder.map(id => siteConfig.industries.find(i => i.id === id)!),
+  ...siteConfig.industries.filter(i => !industryOrder.includes(i.id)),
+];
+
+const homeFaqs = [
+  { question: 'Can a cooling tower, chiller or air handler be refurbished instead of replaced?', answer: 'Often, yes. Corrosion, leaking basins, scaled tubes and fouled coils can be repaired on site. We inspect the equipment first and report what we find before recommending any work.' },
+  { question: 'Can government agencies buy from BAM?', answer: 'Yes. BAM is a PA COSTARS vendor, and our crews have worked for months at a time inside secure government buildings. Every job ends with a documented closeout package.' },
+  { question: 'Does refurbishment lower energy costs?', answer: 'It can. Clean coils and descaled chiller tubes move air and heat the way the equipment was designed to, which takes load off the system.' },
+  { question: 'What certifications does BAM hold?', answer: 'BAM is a NADCA certified firm and an IAQA corporate member. Our technicians hold Universal EPA and OSHA 30 certifications.' },
+  { question: 'How does your work support Joint Commission surveys?', answer: 'Every project is documented with before and after photos, findings and post-remediation verification, so you have records to hand a surveyor. Our technical guides cover the HVAC items surveyors check.' },
+  { question: 'Do you work on homes?', answer: 'Yes, in Schuylkill County. Duct cleaning and indoor air quality work for homeowners runs through our residential service.' },
+];
+
+const fieldDark = 'w-full bg-white border border-white rounded text-dark placeholder:text-slate px-3.5 py-2.5 text-base md:text-sm focus:outline-none focus:ring-2 focus:ring-mint';
+const fieldLight = 'w-full bg-white border-[1.5px] border-[#8592A6] rounded text-dark placeholder:text-[#8BA1AA] px-4 py-3 text-base md:text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/30';
+const labelLight = 'block text-slate-deep text-[11px] font-semibold uppercase tracking-widest mb-1.5';
 ---
 <BaseLayout
   title="BAM | Building & Air Maintenance, Commercial HVAC Restoration"
   faqData={homeFaqs}
-  preloadImages={[{ href: "/images/hero/commercial-facade.avif", type: "image/avif" }]}
+  preloadImages={["/images/jobs/evaporator-coil-housing-access-panel_11-04-2025.jpg"]}
 >
 
-  <!-- ═══════════════════════════════════════════════════════════════
-       HERO SECTION
-       ═══════════════════════════════════════════════════════════════ -->
-  <section class="relative w-full py-16 md:py-20 lg:py-24 flex flex-col items-center justify-center font-sans overflow-hidden bg-dark">
+  <!-- HERO -->
+  <section class="relative w-full py-14 md:py-20 font-sans overflow-hidden bg-dark">
     <div class="absolute inset-0 z-0">
-      <picture>
-        <source srcset="/images/hero/commercial-facade.avif" type="image/avif" />
-        <source srcset="/images/hero/commercial-facade.webp" type="image/webp" />
-        <img
-          src="/images/hero/commercial-facade.webp"
-          alt="Modern Commercial Facility Facade"
-          class="w-full h-full object-cover opacity-30"
-          width="1600"
-          height="1066"
-          loading="eager"
-          fetchpriority="high"
-          decoding="async"
-        />
-      </picture>
-      <div class="absolute inset-0 bg-gradient-to-b from-dark/80 via-dark/50 to-dark"></div>
-      <div class="absolute inset-0 opacity-[0.04] site-grid-dark"></div>
-      <canvas id="grid-pulse-canvas" class="absolute inset-0 w-full h-full pointer-events-none"></canvas>
+      <img
+        src="/images/jobs/evaporator-coil-housing-access-panel_11-04-2025.jpg"
+        alt=""
+        class="w-full h-full object-cover opacity-25"
+        width="1200"
+        height="900"
+        loading="eager"
+        fetchpriority="high"
+        decoding="async"
+      />
+      <div class="absolute inset-0 bg-gradient-to-r from-dark via-dark/85 to-dark/60"></div>
     </div>
 
-    <div class="relative z-10 w-full max-w-7xl mx-auto px-6 md:px-12 grid grid-cols-1 lg:grid-cols-[1.05fr_0.95fr] gap-10 lg:gap-14 items-center">
-      <!-- LEFT, message -->
+    <div class="relative z-10 w-full max-w-[1440px] mx-auto px-6 md:px-12 lg:px-24 grid grid-cols-1 lg:grid-cols-[1.05fr_0.95fr] gap-10 lg:gap-14 items-center">
       <div class="text-center lg:text-left">
-        <div class="mb-4 md:mb-6 flex items-center justify-center lg:justify-start gap-3 animate-fade-in-up opacity-0" style="animation-delay: 0ms;">
-          <div class="w-2 h-2 rounded-full bg-mint animate-pulse"></div>
-          <span class="text-white font-bold text-[10px] md:text-xs tracking-[0.3em] uppercase opacity-80">Institutional Grade Service</span>
-        </div>
+        <p class="text-mint font-bold text-xs tracking-[0.25em] uppercase mb-5">Commercial HVAC refurbishment</p>
 
-        <h1 class="text-[2rem] md:text-[3rem] lg:text-[3.75rem] font-black leading-[0.9] tracking-tighter text-white mb-5 md:mb-7 animate-fade-in-up opacity-0 uppercase drop-shadow-2xl" style="animation-delay: 100ms;">
-          <span class="whitespace-nowrap">Extending the Life</span> <span class="whitespace-nowrap">of <span class="text-mint">Mission-Critical</span></span> <span class="whitespace-nowrap">Clean Air Systems.</span>
+        <h1 class="text-[2.25rem] md:text-[3.25rem] lg:text-[4rem] font-black leading-[0.92] tracking-tighter text-white mb-6 uppercase">
+          <span class="whitespace-nowrap">Refurbish it.</span> <span class="whitespace-nowrap text-mint">Don't replace it.</span>
         </h1>
 
-        <p class="text-[14px] md:text-[17px] text-light-grey/90 max-w-xl mx-auto lg:mx-0 leading-relaxed font-light mb-7 md:mb-9 opacity-0 animate-fade-in-up" style="animation-delay: 200ms;">
-          BAM is a premium mechanical partner specializing in cooling tower restoration, AHU & coil refurbishment, and commercial indoor air quality. We help healthcare, educational, and federal facilities prevent catastrophic downtime and regain control of their energy spend.
+        <p class="text-[15px] md:text-lg text-light-grey max-w-xl mx-auto lg:mx-0 leading-relaxed mb-5">
+          BAM refurbishes cooling towers, chillers and air handlers for government buildings, hospitals and schools in PA, NJ, MD, DE and Southern NY. Your existing equipment goes back into service, and the replacement can wait.
         </p>
 
-        <div class="flex flex-col sm:flex-row items-center lg:items-start justify-center lg:justify-start gap-3 sm:gap-4 animate-fade-in-up opacity-0" style="animation-delay: 300ms;">
+        <p class="text-sm text-light-grey/80 max-w-xl mx-auto lg:mx-0 mb-8">
+          NADCA certified. PA COSTARS vendor. OSHA 30 technicians.
+        </p>
+
+        <div class="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3 sm:gap-5">
           <a
             href={`tel:${siteConfig.phoneRaw}`}
-            class="inline-flex items-center justify-center gap-3 px-8 py-[15px] bg-[#1A1F1E] border border-white/10 text-white font-bold text-xs tracking-widest uppercase hover:bg-[#252b2a] hover:border-white/20 transition-all rounded-sm shadow-xl backdrop-blur-sm"
+            class="inline-flex items-center justify-center px-8 py-4 bg-mint text-primary font-bold text-xs tracking-widest uppercase whitespace-nowrap rounded-sm no-underline hover:bg-white transition-colors"
           >
-            Call BAM Now
-            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-mint"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+            Call {siteConfig.phone}
           </a>
-          <a href="/tools/" class="inline-flex items-center gap-1.5 text-mint/80 hover:text-mint text-xs font-semibold tracking-wider uppercase no-underline transition-colors py-[15px]">
-            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="flex-shrink-0"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>
-            Refurbishment ROI Calculator
+          <a href="/tools/restoration-value-estimator/" class="inline-flex items-center gap-2 text-white hover:text-mint text-sm font-semibold underline underline-offset-4 decoration-mint/60 transition-colors">
+            Compare refurbishment and replacement cost
           </a>
         </div>
       </div>
 
-      <!-- RIGHT, opt-in form -->
-      <div class="w-full animate-fade-in-up opacity-0" style="animation-delay: 250ms;">
-        <form name="site-visit-quick" method="POST" action="/thank-you/" data-netlify="true" netlify-honeypot="bot-field" class="bg-[#0E1413]/85 backdrop-blur-md border border-white/10 rounded-xl p-6 md:p-8 shadow-2xl shadow-black/40 space-y-4">
+      <div class="w-full">
+        <form name="site-visit-quick" method="POST" action="/thank-you/" data-netlify="true" netlify-honeypot="bot-field" class="bg-[#0E1413] border border-white/15 rounded-lg p-6 md:p-8 space-y-4">
           <input type="hidden" name="form-name" value="site-visit-quick" />
           <input type="hidden" name="inquiry_type" value="site-visit" />
           <p class="hidden"><label>Don't fill this out: <input name="bot-field" /></label></p>
 
           <div>
             <h2 class="text-white font-black text-xl md:text-2xl tracking-tight uppercase leading-none">Request a Site Visit</h2>
-            <p class="text-light-grey/70 text-[13px] mt-2 leading-snug">Tell us about your facility and we will reach out to schedule an on-site assessment.</p>
+            <p class="text-light-grey text-sm mt-2 leading-snug">Tell us about your facility. We'll call to schedule a walkthrough.</p>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <input type="text" name="name" required placeholder="Full Name *" class="w-full bg-white/5 border border-white/15 rounded text-white placeholder:text-light-grey/50 px-3.5 py-2.5 text-base md:text-sm focus:outline-none focus:border-mint/60 focus:ring-1 focus:ring-mint/30 transition-all" />
-            <input type="text" name="companyName" placeholder="Facility / Organization" class="w-full bg-white/5 border border-white/15 rounded text-white placeholder:text-light-grey/50 px-3.5 py-2.5 text-base md:text-sm focus:outline-none focus:border-mint/60 focus:ring-1 focus:ring-mint/30 transition-all" />
+            <input type="text" name="name" required placeholder="Full Name *" aria-label="Full name" class={fieldDark} />
+            <input type="text" name="companyName" placeholder="Facility / Organization" aria-label="Facility or organization" class={fieldDark} />
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <input type="email" name="email" required placeholder="Work Email *" class="w-full bg-white/5 border border-white/15 rounded text-white placeholder:text-light-grey/50 px-3.5 py-2.5 text-base md:text-sm focus:outline-none focus:border-mint/60 focus:ring-1 focus:ring-mint/30 transition-all" />
-            <input type="tel" name="phone" required placeholder="Phone *" class="w-full bg-white/5 border border-white/15 rounded text-white placeholder:text-light-grey/50 px-3.5 py-2.5 text-base md:text-sm focus:outline-none focus:border-mint/60 focus:ring-1 focus:ring-mint/30 transition-all" />
+            <input type="email" name="email" required placeholder="Work Email *" aria-label="Work email" class={fieldDark} />
+            <input type="tel" name="phone" required placeholder="Phone *" aria-label="Phone" class={fieldDark} />
           </div>
-          <select name="facility_type" class="w-full bg-white/5 border border-white/15 rounded text-light-grey/90 px-3.5 py-2.5 text-base md:text-sm focus:outline-none focus:border-mint/60 focus:ring-1 focus:ring-mint/30 transition-all">
-            <option value="" class="bg-dark">Facility Type</option>
-            <option value="healthcare" class="bg-dark">Healthcare / Hospital</option>
-            <option value="education" class="bg-dark">Education / K-12</option>
-            <option value="government" class="bg-dark">Government / Federal</option>
-            <option value="industrial" class="bg-dark">Industrial / Plant</option>
-            <option value="data-center" class="bg-dark">Data Center</option>
-            <option value="commercial" class="bg-dark">Commercial</option>
-            <option value="other" class="bg-dark">Other</option>
+          <select name="facility_type" aria-label="Facility type" class={fieldDark}>
+            <option value="">Facility Type</option>
+            <option value="government">Government / Federal</option>
+            <option value="healthcare">Healthcare / Hospital</option>
+            <option value="education">Education / K-12</option>
+            <option value="industrial">Industrial / Plant</option>
+            <option value="data-center">Data Center</option>
+            <option value="commercial">Commercial</option>
+            <option value="other">Other</option>
           </select>
 
-          <button type="submit" class="w-full inline-flex items-center justify-center gap-3 font-bold tracking-widest text-xs py-4 px-8 rounded-sm bg-primary text-white border border-primary hover:bg-white hover:text-primary transition-all duration-300">
+          <button type="submit" class="w-full inline-flex items-center justify-center font-bold tracking-widest text-xs py-4 px-8 rounded-sm bg-primary text-white border border-primary hover:bg-white hover:text-primary transition-colors">
             REQUEST SITE VISIT
-            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
           </button>
-          <p class="text-light-grey/50 text-[11px] text-center leading-snug">No obligation. We respond within one business day.</p>
+          <p class="text-light-grey/70 text-xs text-center leading-snug">No obligation. We respond within one business day.</p>
         </form>
       </div>
     </div>
-
   </section>
 
-  <!-- ═══════════════════════════════════════════════════════════════
-       SERVICES HUB PREVIEW BAR, split: Commercial & Industrial | Residential
-       ═══════════════════════════════════════════════════════════════ -->
+  <!-- Commercial | Residential split -->
   <div class="grid grid-cols-1 sm:grid-cols-2 w-full bg-primary">
     <a href="/services/" class="group flex items-center justify-center gap-3 px-6 py-5 no-underline hover:bg-[#1e483b] transition-colors">
       <span class="text-left">
         <span class="block text-white font-bold text-xs md:text-sm uppercase tracking-[0.2em]">View Commercial &amp; Industrial Services</span>
-        <span class="block text-mint text-[11px] md:text-xs mt-1 tracking-wide">Hospitals, schools, and critical infrastructure facilities</span>
+        <span class="block text-mint text-[11px] md:text-xs mt-1 tracking-wide">Government, hospitals, schools and plants</span>
       </span>
       <svg class="w-4 h-4 text-white flex-shrink-0 transition-transform duration-200 group-hover:translate-x-1" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5" /></svg>
     </a>
@@ -176,754 +173,284 @@ import SectionCta from '../components/SectionCta.astro';
     </a>
   </div>
 
-  <!-- ═══════════════════════════════════════════════════════════════
-       ACCREDITATIONS SECTION
-       ═══════════════════════════════════════════════════════════════ -->
-  <section class="py-12 bg-ice border-y border-light-grey">
+  <!-- Accreditations: one fixed row on desktop, a slow marquee below it -->
+  <section class="py-8 md:py-10 bg-white border-b border-light-grey">
     <div class="max-w-[1440px] mx-auto px-6 md:px-12 lg:px-24">
-      <div class="text-center mb-8">
-        <h2 class="text-sm font-bold tracking-[1.2px] text-slate-deep uppercase">
-          Accreditations & Certifications
-        </h2>
-      </div>
+      <h2 class="text-center text-xs font-bold tracking-[0.2em] text-slate-deep uppercase mb-6">Accreditations &amp; Certifications</h2>
 
-      <div
-        class="relative w-full overflow-hidden"
-        style="mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent); -webkit-mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent);"
-      >
-        <div class="accreditations-track flex gap-8 w-max pr-10 py-4 items-center">
-          {[...siteConfig.accreditations, ...siteConfig.accreditations, ...siteConfig.accreditations].map((accred, i) => (
-            <div class="flex items-center justify-center flex-shrink-0 h-36 px-6 transition-all duration-300 transform origin-center cursor-default hover:scale-[1.05]">
-              <img
-                src={accred.logo}
-                alt={accred.name}
-                class="max-h-28 w-auto object-contain opacity-90 hover:opacity-100 transition-all duration-300"
-                loading="lazy"
-                decoding="async"
-                width={accred.width}
-                height="112"
-              />
-              <span class="sr-only">{accred.name}</span>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      <div class="max-w-5xl mx-auto px-6 mt-6 text-center">
-        <p class="text-slate-deep text-lg md:text-[20px] font-semibold leading-relaxed">
-          Fully compliant with Joint Commission, ASHRAE, and IEQ standards.<br class="hidden md:inline" /> <span class="whitespace-nowrap">NADCA Certified</span> · <span class="whitespace-nowrap">IAQA Member</span> · <span class="whitespace-nowrap">Philadelphia ASHRAE Chapter</span> · <span class="whitespace-nowrap">Universal EPA</span> · <span class="whitespace-nowrap">OSHA 30</span> · <span class="whitespace-nowrap">PA Co-Stars</span>
-        </p>
-      </div>
-    </div>
-  </section>
-
-  <!-- ═══════════════════════════════════════════════════════════════
-       TRUSTED IN OUR COMMUNITY
-       ═══════════════════════════════════════════════════════════════ -->
-  <section class="relative bg-ice overflow-hidden border-b border-light-grey py-20 md:py-28">
-    <div class="absolute inset-0 opacity-[0.03] site-grid-light"></div>
-    <div class="relative z-10 max-w-[1440px] mx-auto px-6 md:px-12 lg:px-24">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
-
-        <!-- Text -->
-        <div class="lg:col-span-5">
-          <span class="inline-block text-primary/50 font-bold text-xs tracking-[0.3em] uppercase mb-4">In the Community</span>
-          <h2 class="text-4xl md:text-5xl lg:text-6xl font-black text-primary tracking-tighter uppercase leading-[0.9] mb-6">
-            <span class="block">Trusted</span>
-            <span class="block">In Our</span>
-            <span class="block">Community</span>
-          </h2>
-          <div class="w-20 h-1 bg-primary/60 rounded-full mb-7"></div>
-          <p class="text-slate-deep text-base md:text-lg leading-relaxed mb-5">
-            BAM is proud to call Schuylkill County home. We sponsored the Schuylkill Chamber of Commerce Business Executive Forum, where our team joined Pennsylvania Secretary of Labor &amp; Industry Nancy Walker for the keynote.
-          </p>
-          <p class="text-slate text-base leading-relaxed mb-8">
-            Showing up for the community we serve is part of how we do business, the same way we show up on every job site.
-          </p>
-          <a href="https://www.schuylkillchamber.com/" target="_blank" rel="noopener" class="group inline-flex items-center gap-4 bg-white border border-light-grey rounded-xl pl-4 pr-5 py-3 shadow-sm hover:shadow-md hover:border-primary/30 transition-all no-underline">
-            <img src="/accreditations/schuylkill-chamber.webp" alt="Schuylkill Chamber of Commerce" width="104" height="112" class="h-11 w-auto object-contain" />
-            <span class="flex flex-col leading-tight">
-              <span class="text-primary text-sm font-bold">Proud Sponsor &amp; Member</span>
-              <span class="inline-flex items-center gap-1 text-slate text-xs font-semibold uppercase tracking-[0.14em] group-hover:text-primary transition-colors">
-                Visit the Chamber
-                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="group-hover:translate-x-0.5 transition-transform"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
-              </span>
-            </span>
-          </a>
-        </div>
-
-        <!-- Photo collage -->
-        <div class="lg:col-span-7 grid grid-cols-2 gap-3 md:gap-4">
-          <div class="rounded-2xl overflow-hidden border border-light-grey shadow-lg">
-            <img src="/images/community/bam-leadership-group.webp" alt="The BAM team with Pennsylvania Secretary of Labor & Industry Nancy Walker and Schuylkill Chamber of Commerce leadership" width="1400" height="933" loading="lazy" decoding="async" class="w-full h-[210px] md:h-[240px] object-cover object-[center_top]" />
-          </div>
-          <div class="rounded-2xl overflow-hidden border border-light-grey shadow-lg">
-            <img src="/images/community/bam-podium-forum.webp" alt="Travis McCormick of BAM speaking at the Schuylkill Chamber Business Executive Forum" width="1400" height="933" loading="lazy" decoding="async" class="w-full h-[210px] md:h-[240px] object-cover object-[center_top]" />
-          </div>
-          <div class="rounded-2xl overflow-hidden border border-light-grey shadow-lg">
-            <img src="/images/community/bam-secretary-conversation.webp" alt="BAM team members speaking with Pennsylvania Secretary of Labor & Industry Nancy Walker" width="1400" height="933" loading="lazy" decoding="async" class="w-full h-[210px] md:h-[240px] object-cover object-[center_top]" />
-          </div>
-          <div class="rounded-2xl overflow-hidden border border-light-grey shadow-lg">
-            <img src="/images/community/business-executive-forum-sign.webp" alt="Building and Air Maintenance sponsorship signage at the Business Executive Forum" width="1400" height="933" loading="lazy" decoding="async" class="w-full h-[210px] md:h-[240px] object-cover object-center" />
-          </div>
-        </div>
-
-      </div>
-    </div>
-    <SectionCta tone="light" class="px-6" />
-  </section>
-
-  <!-- ═══════════════════════════════════════════════════════════════
-       FROM THE FIELD, PHOTO GALLERY
-       ═══════════════════════════════════════════════════════════════ -->
-  <section class="relative bg-ice overflow-hidden border-b border-light-grey py-20 md:py-28">
-    <div class="absolute inset-0 opacity-[0.03] site-grid-light"></div>
-    <div class="relative z-10 max-w-[1440px] mx-auto mb-10 flex items-end justify-between px-6 md:px-12 lg:px-24">
-      <div>
-        <span class="text-[10px] font-bold uppercase tracking-[0.25em] text-primary/40 mb-2 block">From the Field</span>
-        <h2 class="text-2xl md:text-3xl font-black text-primary tracking-tight uppercase leading-none">Real Work. Real Facilities.</h2>
-      </div>
-      <a href="/services/" class="hidden md:inline-flex items-center text-[11px] font-bold uppercase tracking-widest text-primary/60 hover:text-primary transition-colors">
-        View Services <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ml-1.5"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
-      </a>
-    </div>
-    <div class="relative z-10 overflow-hidden" style="height: 180px;">
-      <div class="pointer-events-none absolute inset-y-0 left-0 z-10" style="width: 80px; background: linear-gradient(to right, var(--color-ice), transparent);"></div>
-      <div class="pointer-events-none absolute inset-y-0 right-0 z-10" style="width: 80px; background: linear-gradient(to left, var(--color-ice), transparent);"></div>
-      <div class="gallery-scroll flex animate-scroll" style="gap: 12px; height: 180px;">
-        {[
-          "/images/jobs/evaporator-coil-fins-closeup_11-04-2025.jpg",
-          "/images/jobs/rectangular-duct-interior-pre-cleaning_05-05-2025.jpg",
-          "/images/jobs/clean-plenum-interior-new-liner_05-05-2025.jpg",
-          "/images/jobs/return-air-grille-dirty-straight-on_05-05-2025.jpg",
-          "/images/jobs/insulated-duct-interior-post-cleaning-1_05-05-2025.jpg",
-          "/images/jobs/evaporator-coil-housing-access-panel_11-04-2025.jpg",
-          "/images/jobs/flex-duct-interior-inspection-1_05-05-2025.jpg",
-          "/images/jobs/perforated-ceiling-supply-diffuser-1_05-05-2025.jpg",
-          "/images/jobs/duct-interior-light-tack-tape-1_11-03-2025.jpg",
-          "/images/jobs/insulated-duct-interior-junction_11-04-2025.jpg",
-          "/images/jobs/warehouse-hvac-unit-above-pallet-racking_05-05-2025.jpg",
-          "/images/jobs/evaporator-coil-closeup-snapchat_11-2025.jpg",
-          "/images/jobs/plenum-box-duct-liner-inspection_05-05-2025.jpg",
-          "/images/jobs/return-air-grille-egg-crate-angled_05-05-2025.jpg",
-          "/images/jobs/insulated-duct-interior-post-cleaning-2_05-05-2025.jpg",
-          "/images/jobs/flex-duct-interior-inspection-2_05-05-2025.jpg",
-          "/images/jobs/duct-interior-light-tack-tape-2_11-03-2025.jpg",
-          "/images/jobs/perforated-ceiling-supply-diffuser-2_05-05-2025.jpg",
-          "/images/jobs/duct-interior-junction-light-tack-tape_11-03-2025.jpg",
-          "/images/jobs/evaporator-coil-fins-closeup_11-04-2025.jpg",
-          "/images/jobs/rectangular-duct-interior-pre-cleaning_05-05-2025.jpg",
-          "/images/jobs/clean-plenum-interior-new-liner_05-05-2025.jpg",
-          "/images/jobs/return-air-grille-dirty-straight-on_05-05-2025.jpg",
-          "/images/jobs/insulated-duct-interior-post-cleaning-1_05-05-2025.jpg",
-          "/images/jobs/evaporator-coil-housing-access-panel_11-04-2025.jpg",
-          "/images/jobs/flex-duct-interior-inspection-1_05-05-2025.jpg",
-          "/images/jobs/perforated-ceiling-supply-diffuser-1_05-05-2025.jpg",
-          "/images/jobs/duct-interior-light-tack-tape-1_11-03-2025.jpg",
-          "/images/jobs/insulated-duct-interior-junction_11-04-2025.jpg",
-        ].map(src => (
-          <div class="flex-shrink-0 rounded-lg overflow-hidden shadow-md" style="width: 260px; height: 180px;">
-            <img src={src} alt="" class="w-full h-full object-cover" loading="lazy" decoding="async" />
-          </div>
+      <div class="hidden lg:flex items-center justify-between gap-8">
+        {siteConfig.accreditations.map(accred => (
+          <img src={accred.logo} alt={accred.name} class="h-20 w-auto object-contain" loading="lazy" decoding="async" width={accred.width} height="112" />
         ))}
       </div>
-    </div>
-  </section>
 
-  <!-- ═══════════════════════════════════════════════════════════════
-       INDUSTRIES SECTION
-       ═══════════════════════════════════════════════════════════════ -->
-  <section id="industries" class="relative bg-dark overflow-hidden py-20 md:py-28">
-    <div class="absolute inset-0 opacity-[0.04] site-grid-dots"></div>
-    <div class="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[400px] pointer-events-none" style="background: radial-gradient(ellipse at center, rgba(167,215,197,0.08), transparent 70%);"></div>
-
-    <div class="relative z-10 max-w-[1440px] mx-auto px-6 md:px-12 lg:px-24">
-      <div class="text-center mb-16 md:mb-24">
-        <span class="inline-block text-mint font-bold text-xs tracking-[0.3em] uppercase mb-5">Sectors & Specializations</span>
-        <h2 class="text-4xl md:text-6xl font-black text-white tracking-tighter uppercase leading-[0.9] mb-6">
-          Industries We Serve
-        </h2>
-        <p class="text-light-grey/70 text-lg max-w-3xl mx-auto leading-relaxed">
-          Institutional-grade HVAC restoration, indoor air quality, and compliance-driven mechanical services for facilities where uptime, safety, and air quality are mission critical.
-        </p>
-      </div>
-
-      <!-- Featured Industries, 2×2 large cards -->
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-5 mb-8 md:mb-10">
-        {(['healthcare', 'education', 'government', 'data-centers'] as const).map(id => {
-          const industry = siteConfig.industries.find(ind => ind.id === id)!;
-          return (
-            <a
-              href={`/industries/${industry.slug}/`}
-              class="group relative flex flex-col justify-between rounded-xl p-8 md:p-10 min-h-[220px] no-underline overflow-hidden border border-white/[0.08] bg-white/[0.04] transition-all duration-500 hover:border-mint/30 hover:bg-white/[0.08] hover:shadow-[0_0_80px_rgba(167,215,197,0.1)]"
-            >
-              <div class="absolute top-0 right-0 w-40 h-40 pointer-events-none opacity-50 group-hover:opacity-100 transition-opacity duration-700" style="background: radial-gradient(circle at center, rgba(167,215,197,0.16), transparent 70%);"></div>
-
-              <div>
-                <div class="flex items-center gap-4 mb-5">
-                  <div class="flex-shrink-0 w-14 h-14 rounded-xl bg-mint/10 border border-mint/20 flex items-center justify-center text-mint group-hover:bg-mint group-hover:text-primary group-hover:border-mint transition-all duration-300">
-                    <Fragment set:html={industryIconMap[industry.id] || ''} />
-                  </div>
-                </div>
-                <h3 class="text-xl md:text-2xl font-bold text-white mb-3 group-hover:text-mint transition-colors duration-300 leading-tight uppercase tracking-tight">{industry.title}</h3>
-                <p class="text-light-grey/60 text-sm md:text-base leading-relaxed max-w-md">{industry.shortDescription}</p>
-              </div>
-
-              <div class="flex items-center gap-2 mt-6 text-mint/50 group-hover:text-mint transition-colors duration-300">
-                <span class="text-xs font-bold uppercase tracking-[0.2em]">Learn More</span>
-                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="group-hover:translate-x-1 transition-transform duration-300"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
-              </div>
-            </a>
-          );
-        })}
-      </div>
-
-      <!-- Remaining Industries, compact 3+4 row -->
-      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 mb-5">
-        {siteConfig.industries
-          .filter(ind => !['healthcare', 'education', 'government', 'data-centers'].includes(ind.id))
-          .map(industry => (
-            <a
-              href={`/industries/${industry.slug}/`}
-              class="group flex flex-col gap-3 rounded-lg p-5 md:p-6 no-underline border border-white/[0.06] bg-white/[0.03] transition-all duration-400 hover:border-mint/25 hover:bg-white/[0.06]"
-            >
-              <div class="flex-shrink-0 w-10 h-10 rounded-lg bg-mint/[0.08] border border-mint/15 flex items-center justify-center text-mint/70 group-hover:text-mint group-hover:border-mint/30 transition-all duration-300">
-                <Fragment set:html={(industryIconMap[industry.id] || '').replace(/width="32" height="32"/g, 'width="22" height="22"')} />
-              </div>
-              <h3 class="text-sm font-bold text-white/90 uppercase tracking-tight leading-snug group-hover:text-mint transition-colors duration-300">{industry.title}</h3>
-              <p class="text-light-grey/50 text-xs leading-relaxed line-clamp-2">{industry.shortDescription}</p>
-            </a>
+      <div class="lg:hidden overflow-hidden">
+        <div class="accreditations-track flex gap-10 w-max items-center">
+          {[...siteConfig.accreditations, ...siteConfig.accreditations].map((accred, i) => (
+            <img src={accred.logo} alt={i < siteConfig.accreditations.length ? accred.name : ''} aria-hidden={i < siteConfig.accreditations.length ? undefined : 'true'} class="h-14 w-auto object-contain flex-shrink-0" loading="lazy" decoding="async" width={accred.width} height="112" />
           ))}
-
-        <!-- CTA card -->
-        <a data-open-quote
-          href="/contact/"
-          class="group relative flex flex-col items-center justify-center gap-3 rounded-lg p-5 md:p-6 no-underline border-2 border-dashed border-mint/40 bg-gradient-to-br from-mint/[0.12] to-mint/[0.05] transition-all duration-400 hover:border-mint/70 hover:from-mint/[0.20] hover:to-mint/[0.10] hover:shadow-[0_0_50px_rgba(167,215,197,0.15)] text-center"
-        >
-          <div class="w-11 h-11 rounded-full bg-mint/20 flex items-center justify-center text-mint group-hover:bg-mint group-hover:text-primary transition-all duration-300">
-            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
-          </div>
-          <span class="text-sm font-bold text-white uppercase tracking-tight leading-snug group-hover:text-mint transition-colors duration-300">Don't See Your Industry?</span>
-          <span class="text-mint/60 text-xs leading-relaxed">Book a consultation with us</span>
-        </a>
-      </div>
-
-      <div class="flex flex-col sm:flex-row items-center justify-center gap-4 mt-14 md:mt-16">
-        <a href="/industries/" class="relative group inline-flex items-center justify-center px-8 py-4 bg-mint text-primary font-bold text-sm uppercase tracking-widest rounded-sm shadow-lg shadow-mint/10 transition-all overflow-hidden">
-          <span class="relative z-10">Explore All Industries</span>
-          <span class="mask-btn-layer absolute inset-0 z-20 flex items-center justify-center bg-primary text-mint font-bold text-sm uppercase tracking-widest w-[101%]">Explore All Industries</span>
-        </a>
-        <a data-open-quote href="/contact/" class="relative group inline-flex items-center justify-center px-8 py-4 border-2 border-white/20 text-white font-bold text-sm uppercase tracking-widest rounded-sm transition-all overflow-hidden hover:border-mint hover:text-mint">
-          <span class="relative z-10">Request a Site Visit</span>
-          <span class="mask-btn-layer absolute inset-0 z-20 flex items-center justify-center border-2 border-mint text-mint font-bold text-sm uppercase tracking-widest w-[101%]">Request a Site Visit</span>
-        </a>
+        </div>
       </div>
     </div>
   </section>
 
-  <!-- ═══════════════════════════════════════════════════════════════
-       THE BAM METHOD, Serpentine Path
-       ═══════════════════════════════════════════════════════════════ -->
-  <section class="relative bg-ice overflow-hidden py-20 md:py-28">
-    <div class="absolute inset-0 opacity-[0.03] site-grid-light"></div>
-    <div class="relative z-10 max-w-5xl mx-auto px-6 md:px-12 lg:px-16">
-      <div class="text-center mb-20 md:mb-28">
-        <span class="inline-block text-mint font-bold text-xs tracking-[0.2em] uppercase mb-4">The BAM Method</span>
-        <h2 class="text-4xl md:text-6xl font-black text-primary tracking-tighter uppercase leading-[0.9] max-w-3xl mx-auto">
-          Human-Led Service. Compliance-Driven Process.
+  <!-- WHAT WE REFURBISH -->
+  <section id="services" class="bg-ice py-14 md:py-20 border-b border-light-grey">
+    <div class="max-w-[1440px] mx-auto px-6 md:px-12 lg:px-24 grid grid-cols-1 lg:grid-cols-[0.9fr_1.1fr] gap-10 lg:gap-16 items-stretch">
+      <div class="flex flex-col">
+        <p class="text-primary/70 font-bold text-xs tracking-[0.25em] uppercase mb-4">What we refurbish</p>
+        <h2 class="text-3xl md:text-5xl font-black text-primary tracking-tighter uppercase leading-[0.95] mb-5">
+          <span class="whitespace-nowrap">Cooling towers,</span> <span class="whitespace-nowrap">chillers and</span> <span class="whitespace-nowrap">air handlers</span>
         </h2>
+        <p class="text-slate-deep text-base md:text-lg leading-relaxed mb-6 max-w-lg">
+          Corrosion, scale and fouled coils are repairable. We do that work on site and photograph the equipment before and after, so you can show what was done.
+        </p>
+        <figure class="mt-auto">
+          <img src="/images/jobs/evaporator-coil-fins-closeup_11-04-2025.jpg" alt="Evaporator coil fins on a BAM job" width="1200" height="900" loading="lazy" decoding="async" class="w-full h-56 md:h-64 object-cover rounded-lg border border-light-grey" />
+          <figcaption class="text-slate text-xs mt-2">Evaporator coil on a BAM job, November 2025.</figcaption>
+        </figure>
       </div>
 
-      <div id="method-path-container" class="relative">
-        <!-- Mobile vertical connecting line, positioned by JS between first and last node -->
-        <div id="method-mobile-line" class="lg:hidden absolute left-1/2 -translate-x-1/2 w-px pointer-events-none z-[5]" style="top: 0; bottom: 0;">
-          <div class="absolute inset-0 border-l-2 border-dashed border-light-grey/40"></div>
-          <div id="method-mobile-line-lit" class="absolute top-0 left-0 w-0.5 bg-mint rounded-full" style="height: 0%; transition: height 0.8s cubic-bezier(0.16, 1, 0.3, 1);"></div>
-        </div>
-
-        <!-- SVG serpentine path (desktop) -->
-        <svg id="method-svg" class="hidden lg:block absolute inset-0 w-full h-full pointer-events-none z-0" preserveAspectRatio="none">
-          <path id="method-path-bg" class="fill-none stroke-light-grey/40" stroke-width="2" stroke-dasharray="8 6" />
-          <path id="method-path-lit" class="fill-none stroke-mint" stroke-width="3" stroke-linecap="round" />
-        </svg>
-
-        <!-- Step 1, Left -->
-        <div class="method-step relative z-10 flex flex-col lg:flex-row items-center gap-6 lg:gap-14 mb-16 lg:mb-28" data-step="0">
-          <div class="method-step-image relative w-full lg:w-[48%] h-[240px] md:h-[280px] rounded-xl overflow-hidden shadow-[0_4px_24px_rgba(0,0,0,0.04)] border border-light-grey/50 group">
-            <img src="/images/jobs/evaporator-coil-housing-access-panel_11-04-2025.jpg" alt="Evaporator coil housing with access panel open for inspection" class="w-full h-full object-cover grayscale transition-transform duration-700 group-hover:scale-105" loading="lazy" decoding="async" />
-            <div class="absolute inset-0 bg-primary mix-blend-multiply opacity-40 group-hover:opacity-25 transition-opacity duration-500"></div>
-          </div>
-          <div class="method-node mx-auto lg:hidden flex-shrink-0 w-14 h-14 rounded-full border-2 border-light-grey bg-ice flex items-center justify-center text-slate font-black text-lg transition-all duration-700">01</div>
-          <div class="flex-1 flex items-start gap-5 text-center lg:text-left">
-            <div class="hidden lg:flex method-node flex-shrink-0 w-14 h-14 rounded-full border-2 border-light-grey bg-ice items-center justify-center text-slate font-black text-lg transition-all duration-700">01</div>
-            <div>
-              <h3 class="text-primary text-2xl md:text-3xl font-bold mb-3 tracking-tight">Diagnose</h3>
-              <p class="text-slate text-base leading-relaxed max-w-md">Technicians perform airflow testing, coil inspection, static pressure checks, and IAQ assessments.</p>
-            </div>
-          </div>
-        </div>
-
-        <!-- Step 2, Right -->
-        <div class="method-step relative z-10 flex flex-col lg:flex-row-reverse items-center gap-6 lg:gap-14 mb-16 lg:mb-28" data-step="1">
-          <div class="method-step-image relative w-full lg:w-[48%] h-[240px] md:h-[280px] rounded-xl overflow-hidden shadow-[0_4px_24px_rgba(0,0,0,0.04)] border border-light-grey/50 group">
-            <img src="/images/jobs/rectangular-duct-interior-pre-cleaning_05-05-2025.jpg" alt="Rectangular duct interior before cleaning showing debris buildup" class="w-full h-full object-cover grayscale transition-transform duration-700 group-hover:scale-105" loading="lazy" decoding="async" />
-            <div class="absolute inset-0 bg-primary mix-blend-multiply opacity-40 group-hover:opacity-25 transition-opacity duration-500"></div>
-          </div>
-          <div class="method-node mx-auto lg:hidden flex-shrink-0 w-14 h-14 rounded-full border-2 border-light-grey bg-ice flex items-center justify-center text-slate font-black text-lg transition-all duration-700">02</div>
-          <div class="flex-1 flex items-start gap-5 lg:justify-end text-center lg:text-left">
-            <div class="lg:text-right">
-              <h3 class="text-primary text-2xl md:text-3xl font-bold mb-3 tracking-tight lg:text-right">Document</h3>
-              <p class="text-slate text-base leading-relaxed max-w-md lg:text-right">We provide detailed before-photos, findings, compliance notes, and transparent reporting.</p>
-            </div>
-            <div class="hidden lg:flex method-node flex-shrink-0 w-14 h-14 rounded-full border-2 border-light-grey bg-ice items-center justify-center text-slate font-black text-lg transition-all duration-700">02</div>
-          </div>
-        </div>
-
-        <!-- Step 3, Left -->
-        <div class="method-step relative z-10 flex flex-col lg:flex-row items-center gap-6 lg:gap-14 mb-16 lg:mb-28" data-step="2">
-          <div class="method-step-image relative w-full lg:w-[48%] h-[240px] md:h-[280px] rounded-xl overflow-hidden shadow-[0_4px_24px_rgba(0,0,0,0.04)] border border-light-grey/50 group">
-            <img src="/images/jobs/insulated-duct-interior-post-cleaning-2_05-05-2025.jpg" alt="Clean insulated duct interior after professional restoration" class="w-full h-full object-cover grayscale transition-transform duration-700 group-hover:scale-105" loading="lazy" decoding="async" />
-            <div class="absolute inset-0 bg-primary mix-blend-multiply opacity-40 group-hover:opacity-25 transition-opacity duration-500"></div>
-          </div>
-          <div class="method-node mx-auto lg:hidden flex-shrink-0 w-14 h-14 rounded-full border-2 border-light-grey bg-ice flex items-center justify-center text-slate font-black text-lg transition-all duration-700">03</div>
-          <div class="flex-1 flex items-start gap-5 text-center lg:text-left">
-            <div class="hidden lg:flex method-node flex-shrink-0 w-14 h-14 rounded-full border-2 border-light-grey bg-ice items-center justify-center text-slate font-black text-lg transition-all duration-700">03</div>
-            <div>
-              <h3 class="text-primary text-2xl md:text-3xl font-bold mb-3 tracking-tight">Restore</h3>
-              <p class="text-slate text-base leading-relaxed max-w-md">Certified technicians restore coils, cooling towers, ducts, and mechanical components.</p>
-            </div>
-          </div>
-        </div>
-
-        <!-- Step 4, Right -->
-        <div class="method-step relative z-10 flex flex-col lg:flex-row-reverse items-center gap-6 lg:gap-14" data-step="3">
-          <div class="method-step-image relative w-full lg:w-[48%] h-[240px] md:h-[280px] rounded-xl overflow-hidden shadow-[0_4px_24px_rgba(0,0,0,0.04)] border border-light-grey/50 group">
-            <img src="/images/jobs/clean-plenum-interior-new-liner_05-05-2025.jpg" alt="Clean plenum interior with new liner after restoration" class="w-full h-full object-cover brightness-110 transition-transform duration-700 group-hover:scale-105" loading="lazy" decoding="async" />
-            <div class="absolute inset-0 bg-transparent"></div>
-          </div>
-          <div class="method-node mx-auto lg:hidden flex-shrink-0 w-14 h-14 rounded-full border-2 border-light-grey bg-ice flex items-center justify-center text-slate font-black text-lg transition-all duration-700">04</div>
-          <div class="flex-1 flex items-start gap-5 lg:justify-end text-center lg:text-left">
-            <div class="lg:text-right">
-              <h3 class="text-primary text-2xl md:text-3xl font-bold mb-3 tracking-tight lg:text-right">Verify</h3>
-              <p class="text-slate text-base leading-relaxed max-w-md lg:text-right">After-photos, airflow recovery, and a full compliance closeout package.</p>
-            </div>
-            <div class="hidden lg:flex method-node flex-shrink-0 w-14 h-14 rounded-full border-2 border-light-grey bg-ice items-center justify-center text-slate font-black text-lg transition-all duration-700">04</div>
-          </div>
+      <div class="flex flex-col">
+        <ul class="border-t border-primary/20 flex-grow">
+          {refurbished.map(item => (
+            <li class="border-b border-primary/20 py-6 md:py-7">
+              <h3 class="text-xl md:text-2xl font-bold text-primary tracking-tight mb-2">{item.title}</h3>
+              <p class="text-slate-deep text-base leading-relaxed mb-3 max-w-xl">{item.body}</p>
+              <a href={item.href} class="inline-flex items-center gap-2 text-primary font-bold text-xs uppercase tracking-[0.18em] no-underline hover:gap-3 transition-all">
+                {item.link}
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+              </a>
+            </li>
+          ))}
+        </ul>
+        <div class="flex flex-col sm:flex-row gap-3 pt-7">
+          <a data-open-quote href="/contact/" class="inline-flex items-center justify-center px-7 py-3.5 bg-primary text-white font-bold text-xs uppercase tracking-[0.18em] whitespace-nowrap rounded-sm no-underline hover:bg-[#1e483b] transition-colors">Request a Site Visit</a>
+          <a href="/services/" class="inline-flex items-center justify-center px-7 py-3.5 border border-primary/40 text-primary font-bold text-xs uppercase tracking-[0.18em] whitespace-nowrap rounded-sm no-underline hover:border-primary transition-colors">All Services</a>
         </div>
       </div>
     </div>
-    <SectionCta tone="light" class="px-6" />
   </section>
 
-  <style>
-    @keyframes scroll-gallery {
-      0% { transform: translate3d(0, 0, 0); }
-      100% { transform: translate3d(-50%, 0, 0); }
-    }
-    .animate-scroll {
-      animation: scroll-gallery 60s linear infinite;
-      width: max-content;
-      will-change: transform;
-    }
-    .animate-scroll:hover,
-    .animate-scroll.marquee-paused {
-      animation-play-state: paused;
-    }
-  </style>
-
-  <!-- ═══════════════════════════════════════════════════════════════
-       BLOG / INSIGHTS CAROUSEL
-       ═══════════════════════════════════════════════════════════════ -->
-  <section class="relative w-full bg-ice border-b border-light-grey overflow-hidden py-20 md:py-28">
-    <div class="absolute inset-0 opacity-[0.03] site-grid-light"></div>
-
-    <div class="relative z-10 max-w-[1440px] mx-auto px-6 md:px-12 lg:px-24">
-      <div class="mb-14">
-        <span class="inline-block text-primary/60 font-bold text-xs tracking-[0.3em] uppercase mb-4">Insights & Expertise</span>
-        <div class="flex items-end gap-6">
-          <h2 class="text-4xl md:text-6xl font-black text-primary tracking-tighter uppercase leading-[0.9]">
-            From the Field
-          </h2>
-          <div class="flex items-center gap-2 mb-1">
-            <button id="blog-prev" aria-label="Previous articles" class="w-11 h-11 rounded-full border-2 border-primary/20 flex items-center justify-center text-primary hover:bg-primary hover:text-white hover:border-primary transition-all duration-300">
-              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
-            </button>
-            <button id="blog-next" aria-label="Next articles" class="w-11 h-11 rounded-full border-2 border-primary/20 flex items-center justify-center text-primary hover:bg-primary hover:text-white hover:border-primary transition-all duration-300">
-              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
-            </button>
-          </div>
+  <!-- GOVERNMENT BUYERS -->
+  <section class="bg-dark py-14 md:py-20">
+    <div class="max-w-[1440px] mx-auto px-6 md:px-12 lg:px-24 grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 items-center">
+      <div>
+        <p class="text-mint font-bold text-xs tracking-[0.25em] uppercase mb-4">Government and public facilities</p>
+        <h2 class="text-3xl md:text-5xl font-black text-white tracking-tighter uppercase leading-[0.95] mb-5">
+          <span class="whitespace-nowrap">Set up to work</span> <span class="whitespace-nowrap">for public buyers</span>
+        </h2>
+        <p class="text-light-grey text-base md:text-lg leading-relaxed mb-7 max-w-xl">
+          BAM is a PA COSTARS vendor. Our crews have spent months at a time working inside secure government buildings, and every job closes with a record of what we found and what we did.
+        </p>
+        <div class="flex flex-col sm:flex-row gap-3">
+          <a href="/industries/government/" class="inline-flex items-center justify-center px-7 py-3.5 bg-mint text-primary font-bold text-xs uppercase tracking-[0.18em] whitespace-nowrap rounded-sm no-underline hover:bg-white transition-colors">Government Facility Services</a>
+          <a data-open-quote href="/contact/" class="inline-flex items-center justify-center px-7 py-3.5 border border-white/30 text-white font-bold text-xs uppercase tracking-[0.18em] whitespace-nowrap rounded-sm no-underline hover:border-white transition-colors">Request a Site Visit</a>
         </div>
       </div>
-    </div>
 
-    <div
-      id="blog-carousel-wrapper"
-      class="relative z-10 overflow-hidden cursor-grab select-none"
-      style="mask-image: linear-gradient(to right, transparent, black 3%, black 97%, transparent); -webkit-mask-image: linear-gradient(to right, transparent, black 3%, black 97%, transparent);"
-    >
-      <div
-        id="blog-carousel"
-        class="flex gap-6"
-      >
-        {allPosts.map((post, i) => {
-          const isClone = false; // clones are added by JS post-load to shrink initial DOM
-          const dateStr = post.data.date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
-          return (
-            <a
-              href={`/blog/${post.slug}/`}
-              class="blog-card flex-shrink-0 w-[320px] md:w-[380px] flex flex-col bg-white border border-light-grey rounded-xl overflow-hidden transition-all duration-500 group no-underline hover:-translate-y-2 hover:shadow-[0_20px_50px_rgba(38,90,74,0.12)]"
-              draggable="false"
-              aria-hidden={isClone ? "true" : undefined}
-              tabindex={isClone ? -1 : undefined}
-            >
-              <div class="relative h-[200px] w-full overflow-hidden bg-light-grey">
-                {post.data.video ? (
-                    <video
-                      src={post.data.video}
-                      muted
-                      loop
-                      playsinline
-                      preload="none"
-                      poster={post.data.image}
-                      data-hover-video
-                      class="absolute inset-0 w-full h-full object-cover"
-                      style="transform: scaleX(1.24) scaleY(1.08); transform-origin: center center;"
-                      draggable="false"
-                    />
-                ) : post.data.image ? (
-                  <img
-                    src={post.data.image}
-                    alt={post.data.title}
-                    class="w-full h-full object-cover grayscale opacity-90 transition-transform duration-700 group-hover:scale-105 group-hover:grayscale-0"
-                    loading="lazy"
-                    draggable="false"
-                  />
-                ) : null}
-                <div class="absolute inset-0 bg-primary mix-blend-multiply opacity-30 group-hover:opacity-10 transition-opacity duration-500"></div>
-                <div class="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent"></div>
-              </div>
-              <div class="flex flex-col flex-grow p-6">
-                <div class="flex items-center gap-3 mb-4">
-                  <time class="text-slate-deep text-xs font-semibold tracking-wide uppercase">{dateStr}</time>
-                  {post.data.author && (
-                    <span class="text-slate/40 text-xs">|</span>
-                    <span class="text-slate-deep text-xs font-medium">{post.data.author}</span>
-                  )}
-                </div>
-                {isClone ? (
-                  <span class="text-primary text-lg font-bold mb-3 leading-snug group-hover:text-[#1e483b] transition-colors line-clamp-2">
-                    {post.data.title}
-                  </span>
-                ) : (
-                  <h3 class="text-primary text-lg font-bold mb-3 leading-snug group-hover:text-[#1e483b] transition-colors line-clamp-2">
-                    {post.data.title}
-                  </h3>
-                )}
-                <p class="text-slate text-sm leading-relaxed mb-6 flex-grow line-clamp-3">
-                  {post.data.description}
-                </p>
-                <div class="mt-auto pt-4 border-t border-light-grey/60 flex items-center text-primary text-xs font-bold uppercase tracking-[0.15em] group-hover:text-[#1e483b] transition-colors">
-                  <span>Read Article</span>
-                  <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="ml-auto opacity-40 group-hover:opacity-80 group-hover:translate-x-1 transition-all duration-300"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
-                </div>
-              </div>
+      <dl class="border-t border-white/20">
+        {governmentFacts.map(fact => (
+          <div class="border-b border-white/20 py-5 md:py-6">
+            <dt class="text-white text-xl md:text-2xl font-bold tracking-tight">{fact.term}</dt>
+            <dd class="text-light-grey text-base leading-relaxed mt-1">{fact.detail}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  </section>
+
+  <!-- HOW A JOB RUNS -->
+  <section class="bg-white py-14 md:py-20 border-b border-light-grey">
+    <div class="max-w-[1440px] mx-auto px-6 md:px-12 lg:px-24">
+      <p class="text-primary/70 font-bold text-xs tracking-[0.25em] uppercase mb-4">The BAM Method</p>
+      <h2 class="text-3xl md:text-5xl font-black text-primary tracking-tighter uppercase leading-[0.95] mb-10">How a job runs</h2>
+
+      <ol class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-8">
+        {steps.map((step, i) => (
+          <li>
+            <img src={step.img} alt={step.alt} width="1200" height="900" loading="lazy" decoding="async" class="w-full aspect-[4/3] object-cover rounded-lg border border-light-grey mb-4" />
+            <h3 class="text-primary text-xl font-bold tracking-tight mb-2">{i + 1}. {step.title}</h3>
+            <p class="text-slate-deep text-[15px] leading-relaxed">{step.body}</p>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+  <!-- WHO WE WORK FOR -->
+  <section id="industries" class="bg-ice py-14 md:py-20 border-b border-light-grey">
+    <div class="max-w-[1440px] mx-auto px-6 md:px-12 lg:px-24">
+      <p class="text-primary/70 font-bold text-xs tracking-[0.25em] uppercase mb-4">Industries</p>
+      <h2 class="text-3xl md:text-5xl font-black text-primary tracking-tighter uppercase leading-[0.95] mb-10">Who we work for</h2>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-px bg-light-grey border border-light-grey rounded-lg overflow-hidden">
+        {industries.map(industry => (
+          <a href={`/industries/${industry.slug}/`} class="group flex items-center justify-between gap-3 bg-white px-5 py-5 no-underline hover:bg-primary transition-colors">
+            <span class="text-primary group-hover:text-white font-bold text-[15px] leading-snug transition-colors">{industry.title}</span>
+            <svg class="flex-shrink-0 text-primary/50 group-hover:text-mint transition-colors" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+          </a>
+        ))}
+        <a href="/contact/" class="group flex items-center justify-between gap-3 bg-primary px-5 py-5 no-underline hover:bg-[#1e483b] transition-colors">
+          <span class="text-white font-bold text-[15px] leading-snug">Don't see yours? Ask us.</span>
+          <svg class="flex-shrink-0 text-mint" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- TECHNICAL GUIDES -->
+  <section class="bg-white py-14 md:py-20 border-b border-light-grey">
+    <div class="max-w-[1440px] mx-auto px-6 md:px-12 lg:px-24 grid grid-cols-1 lg:grid-cols-[0.8fr_1.2fr] gap-10 lg:gap-16 items-start">
+      <div class="lg:sticky lg:top-28">
+        <p class="text-primary/70 font-bold text-xs tracking-[0.25em] uppercase mb-4">Technical guides</p>
+        <h2 class="text-3xl md:text-5xl font-black text-primary tracking-tighter uppercase leading-[0.95] mb-5">
+          <span class="whitespace-nowrap">Reference guides</span> <span class="whitespace-nowrap">for facility directors</span>
+        </h2>
+        <p class="text-slate-deep text-base md:text-lg leading-relaxed mb-7 max-w-md">
+          ASHRAE 170, ASHRAE 62.1 and Joint Commission requirements, written out with the tables you need. Free to read.
+        </p>
+        <a href="/blog/" class="inline-flex items-center justify-center px-7 py-3.5 border border-primary/40 text-primary font-bold text-xs uppercase tracking-[0.18em] whitespace-nowrap rounded-sm no-underline hover:border-primary transition-colors">All Articles</a>
+      </div>
+
+      <ol class="border-t border-primary/20">
+        {guides.map(guide => (
+          <li class="border-b border-primary/20">
+            <a href={`/blog/${guide.slug}/`} class="group flex items-start justify-between gap-5 py-4 md:py-5 no-underline">
+              <span class="text-primary text-base md:text-lg font-bold leading-snug group-hover:underline underline-offset-4">{guide.data.title}</span>
+              <svg class="flex-shrink-0 mt-1.5 text-primary/50 group-hover:text-primary transition-colors" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
             </a>
-          );
-        })}
-      </div>
+          </li>
+        ))}
+      </ol>
     </div>
-
-    <div class="relative z-10 max-w-[1440px] mx-auto mt-12 px-6 md:px-12 lg:px-24">
-      <div id="blog-progress-track" class="w-full max-w-xs mx-auto h-1 bg-light-grey rounded-full overflow-hidden">
-        <div id="blog-progress-bar" class="h-full bg-primary rounded-full transition-all duration-300 ease-out" style="width: 20%"></div>
-      </div>
-    </div>
-
-    <div class="relative z-10 flex justify-center mt-10">
-      <a href="/blog/" class="relative group inline-flex items-center justify-center px-8 py-4 bg-primary text-white font-bold text-sm uppercase tracking-widest rounded-sm shadow-lg shadow-primary/10 transition-all overflow-hidden">
-        <span class="relative z-10">View All Articles</span>
-        <span class="mask-btn-layer absolute inset-0 z-20 flex items-center justify-center bg-white text-primary font-bold text-sm uppercase tracking-widest w-[101%]">View All Articles</span>
-      </a>
-    </div>
-    <SectionCta tone="light" class="px-6" />
   </section>
 
-  <script>
-    // Blog carousel: play video on hover only (preload="none" + no autoplay
-    // means zero download until intent, keeps payload tiny while preserving motion)
-    document.querySelectorAll('.blog-card video[data-hover-video]').forEach((v) => {
-      const card = v.closest('.blog-card');
-      if (!card) return;
-      card.addEventListener('mouseenter', () => { (v as HTMLVideoElement).play().catch(() => {}); });
-      card.addEventListener('mouseleave', () => { (v as HTMLVideoElement).pause(); });
-    });
-
-    // Pause CSS marquees when off-screen so they don't repaint/composite while
-    // scrolled away (big Safari win, WebKit keeps compositing them otherwise)
-    const marquees = document.querySelectorAll('.animate-scroll, .accreditations-track');
-    if (marquees.length) {
-      const mo = new IntersectionObserver((entries) => {
-        entries.forEach((e) => e.target.classList.toggle('marquee-paused', !e.isIntersecting));
-      }, { rootMargin: '120px' });
-      marquees.forEach((m) => mo.observe(m));
-    }
-  </script>
-
-  <!-- FAQ (shared component) -->
-  <FAQ faqs={homeFaqs} schema={false} />
-
-  <!-- ═══════════════════════════════════════════════════════════════
-       SEE BAM IN ACTION, VIDEO
-       ═══════════════════════════════════════════════════════════════ -->
-  <section class="relative bg-dark overflow-hidden py-20 md:py-28">
-    <div class="absolute inset-0 opacity-[0.04] site-grid-dark"></div>
-    <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[400px] pointer-events-none" style="background: radial-gradient(ellipse at center, rgba(167,215,197,0.08), transparent 70%);"></div>
-
-    <div class="relative z-10 max-w-4xl mx-auto px-6 md:px-12">
-      <div class="text-center mb-10 md:mb-14">
-        <span class="inline-block text-mint font-bold text-xs tracking-[0.3em] uppercase mb-4">See BAM in Action</span>
-        <h2 class="text-3xl md:text-5xl font-black text-white tracking-tighter uppercase leading-[0.9]">
-          Institutional-Grade Execution
-        </h2>
-      </div>
-
-      <div class="rounded-xl overflow-hidden shadow-2xl shadow-black/30 border border-white/[0.08]">
+  <!-- VIDEO -->
+  <section class="bg-dark py-14 md:py-20">
+    <div class="max-w-4xl mx-auto px-6 md:px-12">
+      <h2 class="text-3xl md:text-5xl font-black text-white tracking-tighter uppercase leading-[0.95] mb-8 text-center">BAM on a commercial job</h2>
+      <div class="rounded-lg overflow-hidden border border-white/15">
         <YouTubeEmbed videoId="eSpw4Bh5qFU" title="BAM, Kline Commercial" poster="/images/yt/kline-commercial.webp" />
       </div>
     </div>
-
   </section>
 
-  <!-- ═══════════════════════════════════════════════════════════════
-       CAPABILITIES / SERVICES SECTION
-       ═══════════════════════════════════════════════════════════════ -->
-  <section id="services" class="relative bg-ice overflow-hidden py-20 md:py-28">
-    <div class="absolute inset-0 opacity-[0.03] site-grid-light"></div>
-    <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/3 w-[900px] h-[500px] pointer-events-none" style="background: radial-gradient(ellipse at center, rgba(167,215,197,0.13), transparent 70%);"></div>
-    <div class="absolute bottom-0 right-0 w-[400px] h-[400px] pointer-events-none" style="background: radial-gradient(circle at center, rgba(38,90,74,0.07), transparent 70%);"></div>
-
-    <div class="relative z-10 max-w-[1440px] mx-auto px-6 md:px-12 lg:px-24">
-      <div class="text-center mb-20">
-        <h2 class="text-4xl md:text-6xl font-black text-primary tracking-tighter uppercase leading-[0.9] mb-6">
-          Specialized HVAC Services <br/>For Mission-Critical Facilities
+  <!-- WHO WE ARE -->
+  <section class="bg-ice py-14 md:py-20 border-b border-light-grey">
+    <div class="max-w-[1440px] mx-auto px-6 md:px-12 lg:px-24 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
+      <div class="lg:col-span-5">
+        <p class="text-primary/70 font-bold text-xs tracking-[0.25em] uppercase mb-4">Who we are</p>
+        <h2 class="text-3xl md:text-5xl font-black text-primary tracking-tighter uppercase leading-[0.95] mb-5">
+          <span class="whitespace-nowrap">Run by</span> <span class="whitespace-nowrap">technicians</span>
         </h2>
-        <div class="w-24 h-1.5 bg-primary mx-auto opacity-20"></div>
+        <p class="text-slate-deep text-base md:text-lg leading-relaxed mb-4">
+          The people who run BAM are the techs, too. We know what it takes to do the job right. Our standard is to do no harm and leave the facility better than we found it.
+        </p>
+        <p class="text-slate-deep text-base leading-relaxed mb-7">
+          BAM is proud to call Schuylkill County home. We sponsored the Schuylkill Chamber of Commerce Business Executive Forum, where our team joined Pennsylvania Secretary of Labor &amp; Industry Nancy Walker for the keynote.
+        </p>
+        <a href="https://www.schuylkillchamber.com/" target="_blank" rel="noopener" class="group inline-flex items-center gap-4 no-underline">
+          <img src="/accreditations/schuylkill-chamber.webp" alt="Schuylkill Chamber of Commerce" width="104" height="112" class="h-12 w-auto object-contain" />
+          <span class="text-primary text-sm font-bold underline underline-offset-4 decoration-primary/40 group-hover:decoration-primary">Sponsor and member of the Schuylkill Chamber</span>
+        </a>
       </div>
 
-      <div id="services-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-        {allDisplayServices.map((service) => (
-          <a
-            href={`/services/${service.slug}/`}
-            class="service-card relative rounded-xl p-6 pt-7 transition-all duration-300 group h-full flex flex-col no-underline overflow-hidden hover:-translate-y-1.5 hover:shadow-[0_16px_40px_rgba(38,90,74,0.18)] bg-primary/[0.07] backdrop-blur-xl border border-primary/[0.12] shadow-[0_2px_16px_rgba(38,90,74,0.06)] hover:bg-primary/[0.12] hover:border-primary/20"
-          >
-            <canvas class="wave-card-bg absolute inset-0 w-full h-full pointer-events-none z-0 rounded-xl" aria-hidden="true"></canvas>
-            <div class="absolute inset-0 rounded-xl bg-gradient-to-br from-white/60 via-white/30 to-mint/10 pointer-events-none z-[1]"></div>
-            <div class="absolute inset-[1px] rounded-xl bg-gradient-to-br from-white/40 to-transparent pointer-events-none z-[1]"></div>
-            <div class="absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-white/80 to-transparent z-[1]"></div>
-
-            <div class="relative z-10 mb-5 w-11 h-11 rounded-lg bg-primary/[0.08] border border-primary/10 flex items-center justify-center text-primary group-hover:bg-primary/[0.14] transition-colors duration-300">
-              <Fragment set:html={serviceIconMap[service.id] || ''} />
-            </div>
-
-            <h3 class="relative z-10 text-[15px] font-extrabold text-primary mb-2.5 uppercase tracking-tight leading-snug">
-              {service.title}
-            </h3>
-            <p class="relative z-10 text-[13px] text-slate leading-relaxed flex-grow">
-              {service.shortDescription}
-            </p>
-
-            <div class="relative z-10 mt-6 pt-4 border-t border-primary/10 flex items-center text-primary font-bold text-[11px] uppercase tracking-widest group-hover:text-primary/80 transition-colors duration-300">
-              <span>Learn More</span>
-              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="ml-auto opacity-40 group-hover:opacity-80 transition-all duration-300 group-hover:translate-x-1"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
-            </div>
-          </a>
-        ))}
-      </div>
-
-      <div class="mt-16 w-full flex flex-col sm:flex-row items-center justify-center gap-6 pt-16 border-t border-light-grey/50">
-        <a data-open-quote href="/contact/" class="relative group inline-flex items-center justify-center px-8 py-4 bg-primary text-white font-bold text-sm uppercase tracking-widest rounded-sm shadow-lg shadow-primary/10 transition-all overflow-hidden">
-          <span class="relative z-10">Request a Site Visit</span>
-          <span class="mask-btn-layer absolute inset-0 z-20 flex items-center justify-center bg-white text-primary font-bold text-sm uppercase tracking-widest w-[101%]">Request a Site Visit</span>
-        </a>
-        <a href="/services/" class="inline-flex items-center justify-center px-8 py-4 border-2 border-primary text-primary font-bold text-sm uppercase tracking-widest rounded-sm hover:bg-primary hover:text-white transition-colors">
-          View All Services
-        </a>
+      <div class="lg:col-span-7 grid grid-cols-2 gap-3 md:gap-4">
+        <img src="/images/community/bam-leadership-group.webp" alt="The BAM team with Pennsylvania Secretary of Labor & Industry Nancy Walker and Schuylkill Chamber of Commerce leadership" width="1400" height="933" loading="lazy" decoding="async" class="w-full aspect-[3/2] object-cover object-[center_top] rounded-lg border border-light-grey" />
+        <img src="/images/community/bam-podium-forum.webp" alt="Travis McCormick of BAM speaking at the Schuylkill Chamber Business Executive Forum" width="1400" height="933" loading="lazy" decoding="async" class="w-full aspect-[3/2] object-cover object-[center_top] rounded-lg border border-light-grey" />
+        <img src="/images/community/bam-secretary-conversation.webp" alt="BAM team members speaking with Pennsylvania Secretary of Labor & Industry Nancy Walker" width="1400" height="933" loading="lazy" decoding="async" class="w-full aspect-[3/2] object-cover object-[center_top] rounded-lg border border-light-grey" />
+        <img src="/images/community/business-executive-forum-sign.webp" alt="Building and Air Maintenance sponsorship signage at the Business Executive Forum" width="1400" height="933" loading="lazy" decoding="async" class="w-full aspect-[3/2] object-cover rounded-lg border border-light-grey" />
       </div>
     </div>
   </section>
 
-  <!-- ═══════════════════════════════════════════════════════════════
-       WHY FACILITIES CHOOSE BAM
-       ═══════════════════════════════════════════════════════════════ -->
-  <section class="relative bg-dark overflow-hidden py-20 md:py-28">
-    <div class="absolute inset-0 opacity-[0.05] site-grid-dark"></div>
-    <canvas id="why-bam-pulse-canvas" class="absolute inset-0 w-full h-full pointer-events-none z-[1]"></canvas>
+  <FAQ
+    faqs={homeFaqs}
+    schema={false}
+    intro="What facility managers ask us before a site visit."
+  />
 
-    <div class="relative z-10 max-w-[1440px] mx-auto px-6 md:px-12 lg:px-24">
-      <div class="text-center mb-20 md:mb-28">
-        <span class="inline-block text-mint font-bold text-xs tracking-[0.3em] uppercase mb-5">The BAM Standard</span>
-        <h2 class="text-4xl md:text-6xl font-black text-white tracking-tighter uppercase leading-[0.9] mb-8">Why Institutions Trust BAM</h2>
-        <div class="w-24 h-1 bg-mint mx-auto rounded-full opacity-60"></div>
+  <!-- SITE VISIT -->
+  <section class="w-full bg-dark border-t border-white/10 py-14 md:py-20">
+    <div class="max-w-[1440px] mx-auto px-6 md:px-12 lg:px-24 grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-20 items-start">
+
+      <div class="lg:sticky lg:top-28">
+        <p class="text-mint font-bold text-xs tracking-[0.25em] uppercase mb-4">Site visit</p>
+        <h2 class="text-3xl md:text-5xl font-black text-white tracking-tighter uppercase leading-[0.95] mb-5">
+          <span class="whitespace-nowrap">Have us look</span> <span class="whitespace-nowrap">at your equipment</span>
+        </h2>
+        <p class="text-light-grey text-base md:text-lg leading-relaxed max-w-xl mb-7">
+          Tell us what you have and what it's doing. We come out, inspect it and give you a documented assessment of HVAC hygiene and performance.
+        </p>
+        <p class="text-light-grey text-base">
+          Or call <a href={`tel:${siteConfig.phoneRaw}`} class="text-white font-bold underline underline-offset-4 decoration-mint/60 hover:decoration-mint whitespace-nowrap">{siteConfig.phone}</a>.
+        </p>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-10 lg:gap-12">
-        {[
-          { num: '01', title: 'Technicians-First Leadership', description: 'We aren\'t just executives looking at the bottom line; we\'re the techs, too. We know what it takes to do the job right and prioritize ethical stewardship over short-term profits.', icon: `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect width="16" height="20" x="4" y="2" rx="2" ry="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01"/><path d="M16 6h.01"/><path d="M12 6h.01"/><path d="M12 10h.01"/><path d="M12 14h.01"/><path d="M16 10h.01"/><path d="M16 14h.01"/><path d="M8 10h.01"/><path d="M8 14h.01"/></svg>` },
-          { num: '02', title: '\u201CDo No Harm\u201D Philosophy', description: 'Our standard is simple: do no harm, and leave the facility better than we found it. We treat your mechanical rooms with the exact same care we apply to secure federal sites.', icon: `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>` },
-          { num: '03', title: 'Catastrophic Risk Prevention', description: 'Hiring the wrong contractor can trigger EPA violations or shut down a million-dollar-a-day production line. We provide the precision necessary to eliminate those risks.', icon: `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>` },
-          { num: '04', title: 'Federal-Level Discretion', description: 'We are trusted inside highly secure government environments. That demand for absolute discretion, zero shortcuts, and rigorous documentation is baked into everything we do.', icon: `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>` },
-        ].map((item) => (
-          <div class="group rounded-lg border border-white/[0.08] bg-white/[0.04] p-10 md:p-12 transition-all duration-500 hover:border-mint/30 hover:bg-white/[0.07] hover:shadow-[0_0_60px_rgba(167,215,197,0.08)]">
-            <div class="flex items-center gap-4 mb-6">
-              <div class="flex-shrink-0 w-14 h-14 rounded-xl bg-mint/10 border border-mint/20 flex items-center justify-center text-mint group-hover:bg-mint group-hover:text-primary group-hover:border-mint transition-all duration-300">
-                <Fragment set:html={item.icon} />
+      <div class="w-full bg-ice border border-light-grey rounded-lg p-6 md:p-8">
+        <h3 class="text-primary font-bold text-lg uppercase tracking-[0.08em] mb-6">Site visit request</h3>
+
+        <form name="site-visit" method="POST" action="/thank-you/" data-netlify="true" netlify-honeypot="bot-field">
+          <input type="hidden" name="form-name" value="site-visit" />
+          <p class="hidden"><label>Don't fill this out: <input name="bot-field" /></label></p>
+
+          <div class="space-y-5">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <div>
+                <label for="sv-name" class={labelLight}>Full Name *</label>
+                <input type="text" id="sv-name" name="name" required class={fieldLight} />
               </div>
-              <span class="text-mint/60 text-sm font-bold tracking-[0.25em] uppercase">{item.num}</span>
+              <div>
+                <label for="sv-title" class={labelLight}>Title / Role</label>
+                <input type="text" id="sv-title" name="job_title" placeholder="Director of Facilities" class={fieldLight} />
+              </div>
             </div>
-            <h3 class="text-xl md:text-2xl font-bold text-white mb-4 group-hover:text-mint transition-colors duration-300 leading-tight">{item.title}</h3>
-            <p class="text-light-grey text-base md:text-lg leading-relaxed">{item.description}</p>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <div>
+                <label for="sv-email" class={labelLight}>Email Address *</label>
+                <input type="email" id="sv-email" name="email" required class={fieldLight} />
+              </div>
+              <div>
+                <label for="sv-phone" class={labelLight}>Phone Number</label>
+                <input type="tel" id="sv-phone" name="phone" class={fieldLight} />
+              </div>
+            </div>
+
+            <div>
+              <label for="facility-name" class={labelLight}>Facility Name *</label>
+              <input type="text" id="facility-name" name="companyName" required class={fieldLight} />
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <div>
+                <label for="square-footage" class={labelLight}>Approximate Square Footage</label>
+                <input type="text" id="square-footage" name="square_footage" placeholder="e.g. 250,000 sq ft" class={fieldLight} />
+              </div>
+              <div>
+                <label for="hvac-units" class={labelLight}>Number of HVAC Units</label>
+                <input type="text" id="hvac-units" name="hvac_units" placeholder="e.g. 12 AHUs, 3 chillers" class={fieldLight} />
+              </div>
+            </div>
+
+            <div>
+              <label for="time-in-role" class={labelLight}>Length of Time in Your Current Role</label>
+              <input type="text" id="time-in-role" name="time_in_role" placeholder="e.g. 5 years" class={fieldLight} />
+            </div>
+
+            <div>
+              <label for="summary" class={labelLight}>Known Issues / Reason for Contact</label>
+              <textarea id="summary" name="summary" rows="4" class={`${fieldLight} resize-none`}></textarea>
+            </div>
           </div>
-        ))}
+
+          <button type="submit" class="mt-6 w-full px-8 py-4 bg-primary text-white font-bold tracking-[0.2em] uppercase rounded-sm text-sm hover:bg-[#1e483b] transition-colors">
+            Schedule Site Visit
+          </button>
+        </form>
       </div>
-    </div>
-    <SectionCta tone="dark" class="px-6" />
-  </section>
 
-  <!-- ═══════════════════════════════════════════════════════════════
-       SITE VISIT CTA SECTION
-       ═══════════════════════════════════════════════════════════════ -->
-  <section class="relative w-full bg-dark border-t border-mint/10 overflow-hidden py-20 md:py-28">
-    <div class="absolute inset-0 opacity-[0.07] site-grid-dark"></div>
-    <div class="max-w-[1440px] mx-auto px-6 md:px-12 lg:px-24">
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-24 items-start">
-
-        <div class="flex flex-col space-y-8">
-          <div>
-            <span class="text-mint font-bold text-xs tracking-[0.22em] uppercase mb-4 block">
-              Final Step to Restoration
-            </span>
-            <h2 class="text-white text-4xl md:text-5xl lg:text-[54px] font-bold leading-[1.05] tracking-tight mb-6 max-w-xl">
-              Request an On-Site Institutional Assessment.
-            </h2>
-            <p class="text-slate text-base md:text-lg font-medium leading-relaxed max-w-xl">
-              Stop reacting to costly emergency repairs. Partner with BAM to forecast your maintenance, extend your equipment life, and ensure compliance. Fill out the form below to schedule a site visit with our commercial team.
-            </p>
-          </div>
-
-          <ul class="space-y-5 mt-2">
-            {[
-              { title: 'Direct technical access', description: 'Form submissions route directly to our restoration engineering team.' },
-              { title: 'Compliance-ready reporting', description: 'All site visits result in a documented assessment of HVAC hygiene and performance.' },
-              { title: 'Facility-scale expertise', description: 'Specialized in hospitals, universities, and high-load industrial sites.' },
-            ].map((item) => (
-              <li class="flex items-start gap-4">
-                <div class="w-7 h-7 rounded-full border border-primary/60 flex items-center justify-center text-mint bg-[#0F1816] mt-1">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/></svg>
-                </div>
-                <div>
-                  <p class="text-light-grey text-sm font-semibold uppercase tracking-[0.16em]">{item.title}</p>
-                  <p class="text-slate text-sm leading-relaxed mt-1">{item.description}</p>
-                </div>
-              </li>
-            ))}
-          </ul>
-
-          <div class="flex items-center gap-3 mt-2 text-light-grey">
-            <div class="p-2.5 bg-[#0F1816] rounded-full border border-primary/40 text-mint">
-              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
-            </div>
-            <div class="flex flex-col">
-              <span class="text-[11px] uppercase tracking-[0.28em] text-slate font-semibold">Direct Restoration Line</span>
-              <a href={`tel:${siteConfig.phoneRaw}`} class="text-sm font-bold hover:text-white transition-colors">{siteConfig.phone}</a>
-            </div>
-          </div>
-        </div>
-
-        <div class="w-full lg:max-w-xl lg:ml-auto">
-          <div class="bg-ice border border-light-grey rounded-lg p-6 md:p-8 shadow-2xl">
-            <div class="h-1 w-16 bg-primary rounded-full mb-4"></div>
-            <div class="mb-6">
-              <h3 class="text-primary font-bold text-base uppercase tracking-[0.12em]">
-                Institutional Assessment Request
-              </h3>
-              <p class="text-slate text-xs md:text-sm mt-2 leading-relaxed">
-                Fill out the details below and our commercial team will reach out to schedule your on-site assessment.
-              </p>
-            </div>
-
-            <form name="site-visit" method="POST" action="/thank-you/" data-netlify="true" netlify-honeypot="bot-field">
-              <input type="hidden" name="form-name" value="site-visit" />
-              <p class="hidden"><label>Don't fill this out: <input name="bot-field" /></label></p>
-
-              <div class="space-y-6">
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-                  <div class="space-y-1.5">
-                    <label for="sv-name" class="text-slate text-[10px] font-semibold uppercase tracking-widest">Full Name *</label>
-                    <input type="text" id="sv-name" name="name" placeholder="John Smith" required class="w-full bg-ice border border-light-grey rounded text-dark px-4 py-3.5 text-base md:text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/20 transition-all placeholder-[#8BA1AA]" />
-                  </div>
-                  <div class="space-y-1.5">
-                    <label for="sv-title" class="text-slate text-[10px] font-semibold uppercase tracking-widest">Title / Role</label>
-                    <input type="text" id="sv-title" name="job_title" placeholder="Director of Facilities" class="w-full bg-ice border border-light-grey rounded text-dark px-4 py-3.5 text-base md:text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/20 transition-all placeholder-[#8BA1AA]" />
-                  </div>
-                </div>
-
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-                  <div class="space-y-1.5">
-                    <label for="sv-email" class="text-slate text-[10px] font-semibold uppercase tracking-widest">Email Address *</label>
-                    <input type="email" id="sv-email" name="email" placeholder="john@facility.org" required class="w-full bg-ice border border-light-grey rounded text-dark px-4 py-3.5 text-base md:text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/20 transition-all placeholder-[#8BA1AA]" />
-                  </div>
-                  <div class="space-y-1.5">
-                    <label for="sv-phone" class="text-slate text-[10px] font-semibold uppercase tracking-widest">Phone Number</label>
-                    <input type="tel" id="sv-phone" name="phone" placeholder="(555) 123-4567" class="w-full bg-ice border border-light-grey rounded text-dark px-4 py-3.5 text-base md:text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/20 transition-all placeholder-[#8BA1AA]" />
-                  </div>
-                </div>
-
-                <div class="space-y-1.5">
-                  <label for="facility-name" class="text-slate text-[10px] font-semibold uppercase tracking-widest">Facility Name *</label>
-                  <input type="text" id="facility-name" name="companyName" placeholder="e.g. Memorial Regional Hospital" required class="w-full bg-ice border border-light-grey rounded text-dark px-4 py-3.5 text-base md:text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/20 transition-all placeholder-[#8BA1AA]" />
-                </div>
-
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-                  <div class="space-y-1.5">
-                    <label for="square-footage" class="text-slate text-[10px] font-semibold uppercase tracking-widest">Approximate Square Footage</label>
-                    <input type="text" id="square-footage" name="square_footage" placeholder="e.g. 250,000 sq ft" class="w-full bg-ice border border-light-grey rounded text-dark px-4 py-3.5 text-base md:text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/20 transition-all placeholder-[#8BA1AA]" />
-                  </div>
-                  <div class="space-y-1.5">
-                    <label for="hvac-units" class="text-slate text-[10px] font-semibold uppercase tracking-widest">Number of HVAC Units</label>
-                    <input type="text" id="hvac-units" name="hvac_units" placeholder="e.g. 12 AHUs, 3 chillers" class="w-full bg-ice border border-light-grey rounded text-dark px-4 py-3.5 text-base md:text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/20 transition-all placeholder-[#8BA1AA]" />
-                  </div>
-                </div>
-
-                <div class="space-y-1.5">
-                  <label for="time-in-role" class="text-slate text-[10px] font-semibold uppercase tracking-widest">Length of Time in Your Current Role</label>
-                  <input type="text" id="time-in-role" name="time_in_role" placeholder="e.g. 5 years" class="w-full bg-ice border border-light-grey rounded text-dark px-4 py-3.5 text-base md:text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/20 transition-all placeholder-[#8BA1AA]" />
-                </div>
-
-                <div class="space-y-1.5">
-                  <label for="summary" class="text-slate text-[10px] font-semibold uppercase tracking-widest">Known Issues / Reason for Contact</label>
-                  <textarea id="summary" name="summary" rows="4" placeholder="Describe your current HVAC challenges, compliance concerns, or equipment issues..." class="w-full bg-ice border border-light-grey rounded text-dark px-4 py-3.5 text-base md:text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/20 transition-all placeholder-[#8BA1AA] resize-none"></textarea>
-                </div>
-              </div>
-
-              <div class="mt-6">
-                <button type="submit" class="relative group w-full px-8 py-4 bg-primary text-white font-bold tracking-[0.22em] uppercase shadow-lg shadow-primary/10 rounded-sm transition-all text-sm overflow-hidden">
-                  <span class="relative z-10">Schedule Site Visit</span>
-                  <span class="mask-btn-layer absolute inset-0 z-20 flex items-center justify-center bg-white text-primary font-bold tracking-[0.22em] uppercase text-sm w-[101%]">Schedule Site Visit</span>
-                </button>
-              </div>
-            </form>
-
-            <div class="mt-5 flex items-center gap-2 text-[10px] uppercase tracking-[0.22em] text-slate font-semibold">
-              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-mint"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
-              Restricted Data Transmission Protocol Active
-            </div>
-            <p class="text-[10px] text-[#8BA1AA] mt-3 leading-relaxed">
-              All submissions are reviewed under institutional confidentiality guidelines. Professional evaluation may require onsite verification and safety coordination.
-            </p>
-          </div>
-        </div>
-
-      </div>
     </div>
   </section>
 
@@ -932,616 +459,12 @@ import SectionCta from '../components/SectionCta.astro';
 <style>
   @keyframes accreditations-scroll {
     0% { transform: translate3d(0, 0, 0); }
-    100% { transform: translate3d(-33.33%, 0, 0); }
+    100% { transform: translate3d(-50%, 0, 0); }
   }
   .accreditations-track {
-    animation: accreditations-scroll 48s linear infinite;
-    will-change: transform;
+    animation: accreditations-scroll 40s linear infinite;
   }
-  .accreditations-track:hover,
-  .accreditations-track.marquee-paused {
-    animation-play-state: paused;
-  }
-
-  /* BAM Method serpentine steps */
-  .method-step {
-    opacity: 0;
-    transform: translateY(40px);
-    transition: opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1),
-                transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
-  }
-  .method-step.method-active {
-    opacity: 1;
-    transform: translateY(0);
-  }
-
-  .method-node {
-    transition: all 0.6s cubic-bezier(0.16, 1, 0.3, 1);
-  }
-  .method-node-lit {
-    border-color: #A7D7C5;
-    background: #265A4A;
-    color: #A7D7C5;
-    box-shadow: 0 0 0 6px rgba(167, 215, 197, 0.15), 0 0 30px rgba(167, 215, 197, 0.2);
-  }
-
-  #method-path-lit {
-    filter: drop-shadow(0 0 6px rgba(167, 215, 197, 0.4));
-  }
-
-  /* Blog carousel, infinite translate loop */
-  #blog-carousel {
-    will-change: transform;
-  }
-  #blog-carousel-wrapper:active {
-    cursor: grabbing;
-  }
-  #blog-carousel-wrapper.is-dragging {
-    cursor: grabbing;
-  }
-  #blog-carousel-wrapper.is-dragging .blog-card {
-    pointer-events: none;
-  }
-  .blog-card {
-    will-change: transform, opacity;
-  }
-
-  .line-clamp-2 {
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
-  .line-clamp-3 {
-    display: -webkit-box;
-    -webkit-line-clamp: 3;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
+  @media (prefers-reduced-motion: reduce) {
+    .accreditations-track { animation: none; }
   }
 </style>
-
-<script>
-  function __initHome() {
-  function initGridPulse(canvasId: string, gridSize: number, maxDots: number, spawnMs: number) {
-    const canvas = document.getElementById(canvasId) as HTMLCanvasElement;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    const CONNECTION_DISTANCE = gridSize * 5;
-    let isVisible = false;
-    let rafId = 0;
-
-    interface Dot {
-      x: number; y: number; life: number; maxLife: number; radius: number; alpha: number;
-    }
-
-    const dots: Dot[] = [];
-    let lastSpawn = 0;
-
-    function resize() {
-      const rect = canvas.parentElement!.getBoundingClientRect();
-      canvas.width = rect.width;
-      canvas.height = rect.height;
-    }
-
-    resize();
-    window.addEventListener('resize', resize);
-
-    function spawnDot(now: number) {
-      if (dots.length >= maxDots || now - lastSpawn < spawnMs) return;
-      lastSpawn = now;
-      const cols = Math.floor(canvas.width / gridSize);
-      const rows = Math.floor(canvas.height / gridSize);
-      const x = (Math.floor(Math.random() * cols) + 1) * gridSize;
-      const y = (Math.floor(Math.random() * rows) + 1) * gridSize;
-      dots.push({ x, y, life: 0, maxLife: 1200 + Math.random() * 1600, radius: 3 + Math.random() * 4, alpha: 0 });
-    }
-
-    function draw(now: number) {
-      if (!isVisible) return;
-      ctx!.clearRect(0, 0, canvas.width, canvas.height);
-      spawnDot(now);
-
-      for (let i = dots.length - 1; i >= 0; i--) {
-        const d = dots[i];
-        d.life += 16;
-        const progress = d.life / d.maxLife;
-        if (progress >= 1) { dots.splice(i, 1); continue; }
-
-        const alpha = progress < 0.3 ? progress / 0.3 : 1 - ((progress - 0.3) / 0.7);
-        d.alpha = alpha;
-
-        ctx!.fillStyle = `rgba(167, 215, 197, ${alpha * 0.25})`;
-        ctx!.beginPath();
-        ctx!.arc(d.x, d.y, d.radius * 6, 0, Math.PI * 2);
-        ctx!.fill();
-
-        ctx!.fillStyle = `rgba(167, 215, 197, ${alpha * 0.8})`;
-        ctx!.beginPath();
-        ctx!.arc(d.x, d.y, d.radius, 0, Math.PI * 2);
-        ctx!.fill();
-      }
-
-      for (let i = 0; i < dots.length; i++) {
-        for (let j = i + 1; j < dots.length; j++) {
-          const a = dots[i], b = dots[j];
-          const dist = Math.sqrt((a.x - b.x) ** 2 + (a.y - b.y) ** 2);
-          if (dist < CONNECTION_DISTANCE) {
-            ctx!.strokeStyle = `rgba(167, 215, 197, ${Math.min(a.alpha, b.alpha) * (1 - dist / CONNECTION_DISTANCE) * 0.18})`;
-            ctx!.lineWidth = 1;
-            ctx!.beginPath();
-            ctx!.moveTo(a.x, a.y);
-            ctx!.lineTo(b.x, b.y);
-            ctx!.stroke();
-          }
-        }
-      }
-      rafId = requestAnimationFrame(draw);
-    }
-
-    // Only run when canvas is in viewport
-    const io = new IntersectionObserver(([entry]) => {
-      isVisible = entry.isIntersecting;
-      if (isVisible && !rafId) rafId = requestAnimationFrame(draw);
-    }, { threshold: 0 });
-    io.observe(canvas.parentElement || canvas);
-  }
-
-  initGridPulse('grid-pulse-canvas', 48, 6, 800);
-  initGridPulse('why-bam-pulse-canvas', 48, 4, 1000);
-
-  // One continuous wave field rendered into every service card.
-  // An offscreen canvas covers the full grid; each card canvas copies its
-  // region from the offscreen buffer, so the wave is one seamless surface
-  // visible through each card like windows in a wall.
-  (function initCardWaves() {
-    const grid = document.getElementById('services-grid');
-    if (!grid) return;
-    const cardCanvases = grid.querySelectorAll<HTMLCanvasElement>('.wave-card-bg');
-    if (!cardCanvases.length) return;
-
-    const STEP = 10;
-    const offscreen = document.createElement('canvas');
-    const offCtx = offscreen.getContext('2d')!;
-    let isVisible = false;
-    let rafId = 0;
-
-    interface CardInfo {
-      canvas: HTMLCanvasElement;
-      ctx: CanvasRenderingContext2D;
-      ox: number; oy: number; w: number; h: number;
-    }
-
-    const cards: CardInfo[] = [];
-    cardCanvases.forEach(c => {
-      const ctx = c.getContext('2d');
-      if (ctx) cards.push({ canvas: c, ctx, ox: 0, oy: 0, w: 0, h: 0 });
-    });
-
-    function measure() {
-      const gr = grid!.getBoundingClientRect();
-      offscreen.width = Math.ceil(gr.width);
-      offscreen.height = Math.ceil(gr.height);
-      for (const card of cards) {
-        const cr = card.canvas.parentElement!.getBoundingClientRect();
-        card.ox = Math.round(cr.left - gr.left);
-        card.oy = Math.round(cr.top - gr.top);
-        card.w = Math.round(cr.width);
-        card.h = Math.round(cr.height);
-        card.canvas.width = card.w;
-        card.canvas.height = card.h;
-      }
-    }
-
-    measure();
-    window.addEventListener('resize', measure);
-
-    function waveHeight(gx: number, gy: number, t: number): number {
-      const s = 0.007;
-      const v1 = Math.sin(gx * s + gy * s * 0.5 + t * 0.0018);
-      const v2 = Math.sin(gx * s * 0.6 - gy * s * 0.9 + t * 0.0013 + 1.3);
-      const v3 = Math.sin(gx * s * 1.2 + gy * s * 0.3 - t * 0.0015 + 2.7);
-      const v4 = Math.sin((gx + gy) * s * 0.4 + t * 0.001 + 4.1);
-      return (v1 + v2 * 0.8 + v3 * 0.5 + v4 * 0.4) / 2.7 * 0.5 + 0.5;
-    }
-
-    function draw(t: number) {
-      if (!isVisible) return;
-      const gw = offscreen.width;
-      const gh = offscreen.height;
-      offCtx.clearRect(0, 0, gw, gh);
-
-      for (let y = 0; y < gh; y += STEP) {
-        for (let x = 0; x < gw; x += STEP) {
-          const val = waveHeight(x, y, t);
-          const r = Math.round(30 + (160 - 30) * val);
-          const g = Math.round(80 + (215 - 80) * val);
-          const b = Math.round(65 + (190 - 65) * val);
-          const alpha = 0.18 + val * 0.22;
-          offCtx.fillStyle = `rgba(${r},${g},${b},${alpha})`;
-          offCtx.fillRect(x, y, STEP, STEP);
-        }
-      }
-
-      for (const card of cards) {
-        card.ctx.clearRect(0, 0, card.w, card.h);
-        card.ctx.drawImage(
-          offscreen,
-          card.ox, card.oy, card.w, card.h,
-          0, 0, card.w, card.h
-        );
-      }
-
-      rafId = requestAnimationFrame(draw);
-    }
-
-    // Only run when services section is in viewport
-    const io = new IntersectionObserver(([entry]) => {
-      isVisible = entry.isIntersecting;
-      if (isVisible && !rafId) rafId = requestAnimationFrame(draw);
-    }, { threshold: 0 });
-    io.observe(grid);
-  })();
-
-  // BAM Method, serpentine path + scroll activation
-  (function initMethodPath() {
-    const container = document.getElementById('method-path-container');
-    const svg = document.getElementById('method-svg') as SVGSVGElement | null;
-    const pathBg = document.getElementById('method-path-bg') as SVGPathElement | null;
-    const pathLit = document.getElementById('method-path-lit') as SVGPathElement | null;
-    const mobileLine = document.getElementById('method-mobile-line-lit') as HTMLElement | null;
-    const steps = document.querySelectorAll<HTMLElement>('.method-step');
-    const allNodes = document.querySelectorAll<HTMLElement>('.method-node');
-    if (!container || steps.length < 2) return;
-
-    const mobileLineEl = document.getElementById('method-mobile-line') as HTMLElement | null;
-    const isDesktop = () => window.innerWidth >= 1024;
-
-    function positionMobileLine() {
-      if (isDesktop() || !mobileLineEl || !container) return;
-      const firstNode = getVisibleNode(steps[0]);
-      const lastNode = getVisibleNode(steps[steps.length - 1]);
-      if (!firstNode || !lastNode) return;
-      const cr = container.getBoundingClientRect();
-      const fn = firstNode.getBoundingClientRect();
-      const ln = lastNode.getBoundingClientRect();
-      const top = fn.top - cr.top + fn.height / 2;
-      const bottom = ln.top - cr.top + ln.height / 2;
-      mobileLineEl.style.top = `${top}px`;
-      mobileLineEl.style.height = `${bottom - top}px`;
-      mobileLineEl.style.bottom = 'auto';
-    }
-
-    function getVisibleNode(stepEl: HTMLElement): Element | null {
-      const nodes = stepEl.querySelectorAll('.method-node');
-      for (const n of nodes) {
-        if ((n as HTMLElement).offsetParent !== null) return n;
-      }
-      return nodes[0];
-    }
-
-    function getNodeCenter(stepEl: HTMLElement): { x: number; y: number } {
-      const node = getVisibleNode(stepEl);
-      if (!node) return { x: 0, y: 0 };
-      const cr = container!.getBoundingClientRect();
-      const nr = node.getBoundingClientRect();
-      return {
-        x: nr.left - cr.left + nr.width / 2,
-        y: nr.top - cr.top + nr.height / 2,
-      };
-    }
-
-    function buildPath() {
-      if (!isDesktop() || !svg || !pathBg || !pathLit) return;
-      const cr = container!.getBoundingClientRect();
-      svg.setAttribute('viewBox', `0 0 ${cr.width} ${cr.height}`);
-      svg.style.width = cr.width + 'px';
-      svg.style.height = cr.height + 'px';
-
-      const points = Array.from(steps).map(s => getNodeCenter(s));
-      if (points.some(p => p.x === 0 && p.y === 0)) return;
-
-      let d = `M ${points[0].x} ${points[0].y}`;
-      for (let i = 0; i < points.length - 1; i++) {
-        const curr = points[i];
-        const next = points[i + 1];
-        const midY = (curr.y + next.y) / 2;
-        d += ` C ${curr.x} ${midY}, ${next.x} ${midY}, ${next.x} ${next.y}`;
-      }
-
-      pathBg.setAttribute('d', d);
-      pathLit.setAttribute('d', d);
-
-      const totalLen = pathLit.getTotalLength();
-      pathLit.style.strokeDasharray = `${totalLen}`;
-      pathLit.style.strokeDashoffset = `${totalLen}`;
-    }
-
-    let resizeTimer: number;
-    function onResize() {
-      clearTimeout(resizeTimer);
-      resizeTimer = window.setTimeout(() => { buildPath(); positionMobileLine(); }, 150) as unknown as number;
-    }
-
-    setTimeout(() => { buildPath(); positionMobileLine(); }, 200);
-    window.addEventListener('resize', onResize);
-
-    const active = new Set<number>();
-
-    function updateProgress() {
-      const fraction = active.size === 0 ? 0 : (Math.max(...Array.from(active)) + 1) / steps.length;
-
-      if (isDesktop() && pathLit) {
-        const totalLen = pathLit.getTotalLength();
-        if (totalLen > 0) {
-          pathLit.style.transition = 'stroke-dashoffset 0.8s cubic-bezier(0.16, 1, 0.3, 1)';
-          pathLit.style.strokeDashoffset = `${totalLen * (1 - fraction)}`;
-        }
-      }
-
-      if (!isDesktop() && mobileLine) {
-        mobileLine.style.height = `${Math.min(fraction * 100, 100)}%`;
-      }
-    }
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach(entry => {
-          const idx = Number((entry.target as HTMLElement).dataset.step);
-          const stepNodes = entry.target.querySelectorAll('.method-node');
-          if (entry.isIntersecting) {
-            active.add(idx);
-            entry.target.classList.add('method-active');
-            stepNodes.forEach(n => n.classList.add('method-node-lit'));
-          } else {
-            active.delete(idx);
-            entry.target.classList.remove('method-active');
-            stepNodes.forEach(n => n.classList.remove('method-node-lit'));
-          }
-        });
-        updateProgress();
-      },
-      { threshold: 0.2, rootMargin: '0px 0px -30% 0px' }
-    );
-
-    steps.forEach(step => observer.observe(step));
-  })();
-
-  // Blog carousel, infinite translate loop with drag & buttons
-  (function initBlogCarousel() {
-    const wrapper = document.getElementById('blog-carousel-wrapper') as HTMLElement | null;
-    const track = document.getElementById('blog-carousel') as HTMLElement | null;
-    const prevBtn = document.getElementById('blog-prev') as HTMLElement | null;
-    const nextBtn = document.getElementById('blog-next') as HTMLElement | null;
-    const progressBar = document.getElementById('blog-progress-bar') as HTMLElement | null;
-    if (!wrapper || !track) return;
-
-    // Clone the original cards twice for the seamless infinite loop. Kept out of
-    // the server-rendered HTML to shrink the initial DOM (~2/3 fewer blog nodes);
-    // this runs deferred + below-the-fold, off the LCP/first-layout path.
-    const __origCards = Array.from(track.children);
-    for (let __r = 0; __r < 2; __r++) {
-      for (const node of __origCards) {
-        const clone = node.cloneNode(true) as HTMLElement;
-        clone.setAttribute('aria-hidden', 'true');
-        clone.setAttribute('tabindex', '-1');
-        track.appendChild(clone);
-      }
-    }
-
-    const cards = track.querySelectorAll<HTMLElement>('.blog-card');
-    const totalCards = cards.length;
-    if (!totalCards) return;
-
-    const CARD_GAP = 24;
-    const AUTO_SPEED = 0.6;
-    const ORIGINAL_COUNT = totalCards / 3;
-
-    let offset = 0;
-    let autoScrollPaused = false;
-    let pauseTimeout: number | undefined;
-    let isDragging = false;
-    let startX = 0;
-    let dragOffset = 0;
-    let hasDragged = false;
-    let smoothTarget: number | null = null;
-    let smoothStart = 0;
-    let smoothStartTime = 0;
-    const SMOOTH_DURATION = 400;
-    let isVisible = false;
-    let rafId = 0;
-
-    // Cached wrapper geometry, avoid getBoundingClientRect every frame
-    let cachedWrapperLeft = 0;
-    let cachedWrapperWidth = 0;
-    let cachedCardWidth = 0;
-
-    function cacheGeometry() {
-      const wr = wrapper!.getBoundingClientRect();
-      cachedWrapperLeft = wr.left;
-      cachedWrapperWidth = wr.width;
-      cachedCardWidth = cards[0] ? cards[0].offsetWidth : 0;
-    }
-    cacheGeometry();
-    window.addEventListener('resize', cacheGeometry);
-
-    function getOneSetWidth() {
-      if (!cachedCardWidth) return 0;
-      return ORIGINAL_COUNT * (cachedCardWidth + CARD_GAP);
-    }
-
-    function wrapOffset() {
-      const oneSet = getOneSetWidth();
-      if (oneSet <= 0) return;
-      while (offset >= oneSet * 2) offset -= oneSet;
-      while (offset < oneSet) offset += oneSet;
-    }
-
-    function applyTransform() {
-      track!.style.transform = `translate3d(${-offset}px, 0, 0)`;
-    }
-
-    function updateProgress() {
-      if (!progressBar) return;
-      const oneSet = getOneSetWidth();
-      if (oneSet <= 0) return;
-      const normalised = ((offset % oneSet) / oneSet) * 100;
-      progressBar.style.width = `${Math.max(8, Math.min(100, normalised))}%`;
-    }
-
-    function updateCardPerspective() {
-      const center = cachedWrapperLeft + cachedWrapperWidth / 2;
-      const halfW = cachedWrapperWidth / 2;
-      const cw = cachedCardWidth + CARD_GAP;
-      // Track left edge in viewport = wrapper left - offset
-      const trackLeft = cachedWrapperLeft - offset;
-
-      for (let i = 0; i < totalCards; i++) {
-        const card = cards[i];
-        const cardLeft = trackLeft + i * cw;
-        const cardRight = cardLeft + cachedCardWidth;
-
-        // Skip cards far off-screen
-        if (cardRight < cachedWrapperLeft - 400 || cardLeft > cachedWrapperLeft + cachedWrapperWidth + 400) continue;
-
-        const cardCenter = cardLeft + cachedCardWidth / 2;
-        const dist = (cardCenter - center) / halfW;
-        const c = Math.max(-1, Math.min(1, dist));
-
-        const rotateY = c * -3;
-        const scale = 1 - Math.abs(c) * 0.05;
-        const alpha = 1 - Math.abs(c) * 0.25;
-
-        card.style.transform = `perspective(1200px) rotateY(${rotateY}deg) scale(${scale})`;
-        card.style.opacity = `${alpha}`;
-      }
-    }
-
-    // Start at the middle set so we can scroll both directions
-    offset = getOneSetWidth();
-    applyTransform();
-
-    function frame() {
-      if (!isVisible) return;
-      if (smoothTarget !== null) {
-        const elapsed = performance.now() - smoothStartTime;
-        const t = Math.min(elapsed / SMOOTH_DURATION, 1);
-        const ease = t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t;
-        offset = smoothStart + (smoothTarget - smoothStart) * ease;
-        if (t >= 1) smoothTarget = null;
-      } else if (!autoScrollPaused && !isDragging) {
-        offset += AUTO_SPEED;
-      }
-
-      wrapOffset();
-      applyTransform();
-      updateProgress();
-      updateCardPerspective();
-      rafId = requestAnimationFrame(frame);
-    }
-
-    // Only run when carousel is in viewport
-    const io = new IntersectionObserver(([entry]) => {
-      isVisible = entry.isIntersecting;
-      if (isVisible) {
-        cacheGeometry();
-        if (!rafId) rafId = requestAnimationFrame(frame);
-      }
-    }, { threshold: 0 });
-    io.observe(wrapper);
-
-    function pauseAuto(ms: number) {
-      autoScrollPaused = true;
-      clearTimeout(pauseTimeout);
-      pauseTimeout = window.setTimeout(() => { autoScrollPaused = false; }, ms);
-    }
-
-    function smoothScrollBy(px: number) {
-      smoothTarget = offset + px;
-      smoothStart = offset;
-      smoothStartTime = performance.now();
-      pauseAuto(4000);
-    }
-
-    function getCardWidth() {
-      return cards[0].offsetWidth + CARD_GAP;
-    }
-
-    prevBtn?.addEventListener('click', () => smoothScrollBy(-getCardWidth()));
-    nextBtn?.addEventListener('click', () => smoothScrollBy(getCardWidth()));
-
-    const DRAG_THRESHOLD = 10;
-
-    // Mouse drag, events on wrapper so overflow:hidden doesn't clip interaction
-    wrapper.addEventListener('mousedown', (e) => {
-      isDragging = true;
-      hasDragged = false;
-      smoothTarget = null;
-      startX = e.pageX;
-      dragOffset = offset;
-    });
-    window.addEventListener('mousemove', (e) => {
-      if (!isDragging) return;
-      const dx = e.pageX - startX;
-      if (!hasDragged && Math.abs(dx) > DRAG_THRESHOLD) {
-        hasDragged = true;
-        wrapper!.classList.add('is-dragging');
-      }
-      if (hasDragged) offset = dragOffset - dx;
-    });
-    window.addEventListener('mouseup', () => {
-      if (isDragging) {
-        isDragging = false;
-        wrapper!.classList.remove('is-dragging');
-        if (hasDragged) pauseAuto(4000);
-      }
-    });
-
-    // Touch drag
-    wrapper.addEventListener('touchstart', (e) => {
-      isDragging = true;
-      hasDragged = false;
-      smoothTarget = null;
-      startX = e.touches[0].pageX;
-      dragOffset = offset;
-    }, { passive: true });
-    wrapper.addEventListener('touchmove', (e) => {
-      if (!isDragging) return;
-      const dx = e.touches[0].pageX - startX;
-      if (!hasDragged && Math.abs(dx) > DRAG_THRESHOLD) {
-        hasDragged = true;
-        wrapper!.classList.add('is-dragging');
-      }
-      if (hasDragged) offset = dragOffset - dx;
-    }, { passive: true });
-    wrapper.addEventListener('touchend', () => {
-      isDragging = false;
-      wrapper!.classList.remove('is-dragging');
-      if (hasDragged) pauseAuto(4000);
-    });
-
-    // Pause on hover
-    wrapper.addEventListener('mouseenter', () => { autoScrollPaused = true; });
-    wrapper.addEventListener('mouseleave', () => {
-      if (!autoScrollPaused) return;
-      if (!isDragging) autoScrollPaused = false;
-    });
-
-    // Block link clicks after drag
-    cards.forEach(card => {
-      card.addEventListener('click', (e) => {
-        if (hasDragged) {
-          e.preventDefault();
-          e.stopPropagation();
-          hasDragged = false;
-        }
-      });
-    });
-  })();
-  }
-  // Defer all non-critical homepage JS (canvas pulses, carousels) out of the
-  // LCP/initial-paint window so it doesn't block first render.
-  if ('requestIdleCallback' in window) requestIdleCallback(__initHome, { timeout: 2500 });
-  else window.addEventListener('load', () => setTimeout(__initHome, 200));
-</script>

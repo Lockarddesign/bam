@@ -65,7 +65,6 @@ const faqData = extractFaqs(post.body);
   <article>
     <!-- ═══════ HERO ═══════ -->
     <section class="relative py-20 md:py-28 bg-dark overflow-hidden">
-      <div class="absolute inset-0 opacity-[0.05] site-grid-dark"></div>
       {post.data.video ? (
         <div class="absolute inset-0 z-0">
           <video src={post.data.video} autoplay muted loop playsinline class="absolute inset-0 w-full h-full object-cover opacity-15" style="transform: scaleX(1.24) scaleY(1.08); transform-origin: center center;" />
@@ -112,7 +111,6 @@ const faqData = extractFaqs(post.body);
 
             <!-- CTA Card, first so it's visible above the fold -->
             <div class="bg-dark rounded-xl p-6 text-center relative overflow-hidden">
-              <div class="absolute inset-0 opacity-[0.04] site-grid-dark"></div>
               <div class="relative z-10">
                 <h3 class="text-white font-bold text-base mb-2">Need Expert Help?</h3>
                 <p class="text-light-grey/70 text-sm mb-5 leading-relaxed">
