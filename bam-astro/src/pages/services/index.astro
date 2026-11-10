@@ -203,7 +203,7 @@ import SectionCta from '../../components/SectionCta.astro';
         {specialtyServices.map((service) => (
           <a
             href={`/services/${service.slug}/`}
-            class="group relative rounded-xl p-7 transition-all duration-500 h-full flex flex-col no-underline overflow-hidden hover:-translate-y-1 border border-white/[0.08] bg-white/[0.04] hover:border-mint/30 hover:bg-white/[0.08] hover:shadow-[0_0_60px_rgba(167,215,197,0.08)]"
+            class="group relative rounded-xl p-7 transition-all duration-500 h-full flex flex-col no-underline overflow-hidden hover:-translate-y-1 border border-white/[0.08] bg-white/[0.04] hover:border-mint/30 hover:bg-white/[0.08]"
           >
             <div class="mb-5 w-11 h-11 rounded-lg bg-mint/10 border border-mint/20 flex items-center justify-center text-mint group-hover:bg-mint group-hover:text-primary transition-all duration-300">
               <Fragment set:html={serviceIconMap[service.id] || ''} />

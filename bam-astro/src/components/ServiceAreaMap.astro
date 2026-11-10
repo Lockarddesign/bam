@@ -1,0 +1,195 @@
+---
+// Service area map: Leaflet on Esri Dark Gray tiles tinted to BAM green, square numbered pins for the
+// regional metros and the Schuylkill County towns, and the BAM mark on the Pine Grove shop. The legend is
+// server-rendered HTML, so every location link stays crawlable without the map's JavaScript.
+import { siteConfig } from '../config/site.config';
+
+const metroCoords: Record<string, [number, number]> = {
+  'harrisburg-york': [40.12, -76.8],
+  philadelphia: [39.9526, -75.1652],
+  wilmington: [39.7447, -75.5484],
+  'south-jersey': [39.62, -74.9],
+  baltimore: [39.2904, -76.6122],
+};
+
+const regional = siteConfig.locationMetros
+  .filter(m => metroCoords[m.slug])
+  .map(m => ({ slug: m.slug, name: m.title, href: `/locations/${m.slug}/`, lat: metroCoords[m.slug][0], lng: metroCoords[m.slug][1], note: 'Commercial and institutional HVAC refurbishment' }));
+
+const local = siteConfig.residential.serviceAreaCities.map(c => ({
+  slug: c.slug, name: c.name, href: `/residential/locations/${c.slug}/`, lat: c.lat, lng: c.lng, note: 'Residential duct cleaning and indoor air quality',
+}));
+
+const points = [...regional, ...local];
+const home = { lat: siteConfig.geo.lat, lng: siteConfig.geo.lng, label: 'BAM, Pine Grove, PA' };
+// Corners of the five-state territory, so the map frames the whole region and not only the pins.
+const frame: [number, number][] = [[42.1, -74.2], [38.4, -77.6]];
+---
+<div class="bam-map isolate" data-bam-map={JSON.stringify({ points, home, frame })}>
+  <div class="bam-map-frame">
+    <div class="bam-map-canvas" data-map-canvas aria-hidden="true"></div>
+    <nav class="bam-map-legend" aria-label="Areas we serve">
+      <p class="bam-map-legend-head">Regional, commercial</p>
+      <ol>
+        {regional.map((p, i) => (
+          <li><a href={p.href} data-point={p.slug}><span class="bam-legend-num">{i + 1}</span><span>{p.name}</span></a></li>
+        ))}
+      </ol>
+      <p class="bam-map-legend-head bam-map-legend-gap">Local, Schuylkill County</p>
+      <ol>
+        {local.map((p, i) => (
+          <li><a href={p.href} data-point={p.slug}><span class="bam-legend-num">{regional.length + i + 1}</span><span>{p.name}</span></a></li>
+        ))}
+      </ol>
+      <p class="bam-map-legend-head bam-map-legend-gap">By state</p>
+      <p class="bam-map-states">
+        {siteConfig.locationStates.map(s => <a href={`/locations/${s.slug}/`}>{s.title}</a>)}
+      </p>
+      <p class="bam-map-legend-foot">Our shop is in Pine Grove, PA.</p>
+    </nav>
+  </div>
+</div>
+
+<script>
+  import 'leaflet/dist/leaflet.css';
+  type Pt = { slug: string; name: string; href: string; lat: number; lng: number; note: string };
+  const root = document.querySelector<HTMLElement>('[data-bam-map]');
+  const canvas = root?.querySelector<HTMLElement>('[data-map-canvas]');
+  if (root && canvas) {
+    const { points, home, frame } = JSON.parse(root.dataset.bamMap!) as { points: Pt[]; home: { lat: number; lng: number; label: string }; frame: [number, number][] };
+    const boot = async () => {
+      const L = (await import('leaflet')).default;
+      const map = L.map(canvas, { scrollWheelZoom: false, zoomControl: true, attributionControl: true, fadeAnimation: false, zoomSnap: 1 });
+      map.attributionControl.setPrefix('');
+      // Esri Dark Gray, keyless. Fetch one zoom deeper and draw at half size for crisp retina tiles.
+      L.tileLayer('https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+        attribution: 'Tiles &copy; <a href="https://www.esri.com/" target="_blank" rel="noopener">Esri</a>',
+        tileSize: 128, zoomOffset: 1, maxZoom: 14,
+      }).addTo(map);
+      L.tileLayer('https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}', {
+        tileSize: 128, zoomOffset: 1, maxZoom: 14, pane: 'overlayPane',
+      }).addTo(map);
+
+      const canHover = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+      const small = canvas.clientWidth < 600;
+      const desktop = canvas.clientWidth >= 900;
+      const PIN = small ? 26 : 30, HOME = small ? 38 : 46;
+      const all = [...points.map(p => [p.lat, p.lng] as [number, number]), [home.lat, home.lng] as [number, number], ...frame];
+      // Whole zoom levels only (zoomSnap 1): fractional zoom scales the tiles and draws seam lines.
+      map.fitBounds(L.latLngBounds(all), { paddingTopLeft: L.point(desktop ? 40 : 16, 30), paddingBottomRight: L.point(desktop ? 340 : 16, 30) });
+
+      // Fan overlapping pins apart in pixel space at the rendered zoom, so the Schuylkill towns never
+      // hide under the shop marker. The pins move a few pixels, the towns do not.
+      const zoom = map.getZoom();
+      const items = [...points.map(p => ({ ...p, home: false })), { slug: 'home', name: home.label, href: '', lat: home.lat, lng: home.lng, note: '', home: true }];
+      const pts = items.map(p => map.project([p.lat, p.lng], zoom));
+      for (let iter = 0; iter < 80; iter++) {
+        let moved = false;
+        for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) {
+          let dx = pts[j].x - pts[i].x, dy = pts[j].y - pts[i].y, d = Math.hypot(dx, dy);
+          const need = (items[i].home || items[j].home) ? (HOME + PIN) / 2 + 6 : PIN + 6;
+          if (d >= need) continue;
+          if (d < 0.01) { const a = (j * 2.399) % (Math.PI * 2); dx = Math.cos(a); dy = Math.sin(a); d = 1; }
+          const push = (need - d) / 2 + 0.5, ux = dx / d, uy = dy / d;
+          // The shop marker stays put; only the numbered pins move.
+          if (items[i].home) { pts[j] = L.point(pts[j].x + ux * push * 2, pts[j].y + uy * push * 2); }
+          else if (items[j].home) { pts[i] = L.point(pts[i].x - ux * push * 2, pts[i].y - uy * push * 2); }
+          else { pts[i] = L.point(pts[i].x - ux * push, pts[i].y - uy * push); pts[j] = L.point(pts[j].x + ux * push, pts[j].y + uy * push); }
+          moved = true;
+        }
+        if (!moved) break;
+      }
+      const placed = pts.map(pt => map.unproject(pt, zoom));
+      const ctl = new Map<string, { open: () => void; close: () => void }>();
+
+      items.forEach((p, i) => {
+        if (p.home) {
+          const icon = L.divIcon({ className: 'bam-pin bam-pin-home', html: `<span class="bam-pin-num" style="width:${HOME}px;height:${HOME}px"><img src="/bam-logo-512.png" alt=""></span>`, iconSize: [HOME, HOME], iconAnchor: [HOME / 2, HOME / 2] });
+          L.marker(placed[i], { icon, title: p.name, keyboard: false, zIndexOffset: 500 }).addTo(map);
+          return;
+        }
+        const icon = L.divIcon({ className: 'bam-pin', html: `<span class="bam-pin-num" style="width:${PIN}px;height:${PIN}px">${i + 1}</span>`, iconSize: [PIN, PIN], iconAnchor: [PIN / 2, PIN / 2], popupAnchor: [0, -PIN / 2] });
+        const m = L.marker(placed[i], { icon, title: p.name, keyboard: true }).addTo(map);
+        const card = document.createElement('a');
+        card.href = p.href;
+        card.className = 'bam-pop';
+        const name = document.createElement('span'); name.className = 'bam-pop-name'; name.textContent = p.name;
+        const note = document.createElement('span'); note.className = 'bam-pop-note'; note.textContent = p.note;
+        const cta = document.createElement('span'); cta.className = 'bam-pop-cta'; cta.textContent = `See ${p.name} →`;
+        card.append(name, note, cta);
+        m.bindPopup(card, { closeButton: false, className: 'bam-popup', minWidth: 220, maxWidth: 220, autoPanPadding: L.point(16, 16) });
+        // Hover bridge: closing waits 350ms, and entering the card, pin or legend row cancels it.
+        let timer: number | undefined;
+        const cancel = () => { if (timer !== undefined) clearTimeout(timer); timer = undefined; };
+        const open = () => { cancel(); m.openPopup(); };
+        const close = () => { cancel(); timer = window.setTimeout(() => m.closePopup(), 350); };
+        if (canHover) {
+          m.on('mouseover', open); m.on('mouseout', close);
+          card.addEventListener('mouseenter', cancel); card.addEventListener('mouseleave', close);
+          m.on('click', () => { window.location.href = p.href; });
+        }
+        ctl.set(p.slug, { open, close });
+      });
+
+      root.querySelectorAll<HTMLAnchorElement>('[data-point]').forEach(a => {
+        const c = ctl.get(a.dataset.point!);
+        if (!c || !canHover) return;
+        a.addEventListener('mouseenter', c.open);
+        a.addEventListener('mouseleave', c.close);
+      });
+    };
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver(e => { if (e.some(x => x.isIntersecting)) { io.disconnect(); boot(); } }, { rootMargin: '300px 0px' });
+      io.observe(canvas);
+    } else boot();
+  }
+</script>
+
+<style is:global>
+  .bam-map-frame { position: relative; height: 34rem; overflow: hidden; background: #12251f; border: 1px solid rgba(167, 215, 197, 0.3); }
+  @media (min-width: 1024px) { .bam-map-frame { height: 44rem; } }
+  .bam-map-canvas { position: absolute; inset: 0; overflow: hidden; background: #12251f; }
+  /* Esri dark gray is near grayscale: spread land from water, then sepia + hue-rotate onto BAM green. */
+  .bam-map-canvas .leaflet-tile-pane { filter: brightness(1.15) contrast(1.35) sepia(1) saturate(1.5) hue-rotate(105deg); }
+  .bam-pin { background: none; border: 0; }
+  .bam-pin-num {
+    display: flex; align-items: center; justify-content: center;
+    background: #a7d7c5; color: #12251f; font: 800 14px/1 Inter, sans-serif;
+    border: 2px solid #12251f; transition: transform 0.15s ease;
+  }
+  .bam-pin:hover .bam-pin-num { transform: scale(1.15); }
+  .bam-pin-home .bam-pin-num { background: #fff; border-color: #a7d7c5; }
+  .bam-pin-num img { width: 82%; height: 82%; object-fit: contain; }
+
+  .bam-map-legend {
+    position: absolute; right: 1.25rem; top: 1.25rem; z-index: 500; width: 18.5rem;
+    background: #12251f; border: 1px solid rgba(167, 215, 197, 0.35); padding: 1.1rem 1.1rem 1rem;
+  }
+  .bam-map-legend-head { font: 700 0.72rem/1 Inter, sans-serif; letter-spacing: 0.2em; text-transform: uppercase; color: #a7d7c5; margin-bottom: 0.6rem; }
+  .bam-map-legend-gap { margin-top: 1rem; }
+  .bam-map-legend ol { display: grid; gap: 0.05rem; }
+  .bam-map-legend li a { display: grid; grid-template-columns: 1.5rem 1fr; align-items: center; gap: 0.65rem; padding: 0.3rem 0.4rem; color: #fff; font-size: 0.9375rem; font-weight: 600; text-decoration: none; transition: background 0.15s; }
+  .bam-map-legend li a:hover, .bam-map-legend li a:focus-visible { background: rgba(167, 215, 197, 0.16); }
+  .bam-legend-num { display: flex; align-items: center; justify-content: center; width: 1.5rem; height: 1.5rem; background: #a7d7c5; color: #12251f; font: 800 0.8rem/1 Inter, sans-serif; }
+  .bam-map-states { display: flex; flex-wrap: wrap; gap: 0.3rem 0.9rem; font-size: 0.875rem; font-weight: 600; }
+  .bam-map-states a { color: #fff; text-decoration: underline; text-decoration-color: rgba(167, 215, 197, 0.5); text-underline-offset: 3px; }
+  .bam-map-states a:hover { text-decoration-color: #a7d7c5; }
+  .bam-map-legend-foot { margin-top: 0.9rem; font-size: 0.78rem; line-height: 1.5; color: rgba(255, 255, 255, 0.7); }
+  @media (max-width: 899px) {
+    .bam-map-frame { height: auto; border: 0; background: none; overflow: visible; }
+    .bam-map-canvas { position: relative; height: 24rem; border: 1px solid rgba(167, 215, 197, 0.3); }
+    .bam-map-legend { position: static; width: 100%; margin-top: 1rem; }
+    .bam-map-legend ol { grid-template-columns: 1fr 1fr; }
+  }
+
+  .bam-map-canvas .bam-popup .leaflet-popup-content-wrapper { padding: 0; border-radius: 0; background: #12251f; border: 1px solid rgba(167, 215, 197, 0.45); box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35); }
+  .bam-map-canvas .bam-popup .leaflet-popup-content { margin: 0; width: 220px !important; }
+  .bam-map-canvas .bam-popup .leaflet-popup-tip { background: #12251f; box-shadow: none; }
+  .bam-map-canvas a.bam-pop, .bam-map-canvas a.bam-pop:hover { display: block; padding: 0.8rem 0.9rem 0.9rem; border-top: 3px solid #a7d7c5; color: #fff; text-decoration: none; font-family: Inter, sans-serif; }
+  .bam-pop-name { display: block; font-weight: 800; font-size: 1.05rem; line-height: 1.15; text-transform: uppercase; color: #fff; }
+  .bam-pop-note { display: block; margin-top: 0.35rem; font-size: 0.8rem; line-height: 1.45; color: rgba(255, 255, 255, 0.8); }
+  .bam-pop-cta { display: block; margin-top: 0.55rem; font-size: 0.8rem; font-weight: 700; color: #a7d7c5; }
+  .bam-map-canvas .leaflet-control-attribution { background: rgba(18, 37, 31, 0.7); color: rgba(255, 255, 255, 0.5); font-size: 9px; }
+  .bam-map-canvas .leaflet-control-attribution a { color: rgba(255, 255, 255, 0.65); }
+  .bam-map-canvas .leaflet-bar a { background: #12251f; color: #a7d7c5; border-color: rgba(167, 215, 197, 0.35); border-radius: 0 !important; }
+</style>

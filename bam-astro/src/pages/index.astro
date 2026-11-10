@@ -5,6 +5,24 @@ import FAQ from '../components/FAQ.astro';
 import { siteConfig } from '../config/site.config';
 import { guideSeries } from '../data/guideSeries';
 import { getCollection } from 'astro:content';
+import { Image } from 'astro:assets';
+import ServiceAreaMap from '../components/ServiceAreaMap.astro';
+
+const jobFiles = import.meta.glob<{ default: ImageMetadata }>('../assets/jobs/*.jpg', { eager: true });
+const communityFiles = import.meta.glob<{ default: ImageMetadata }>('../assets/community/*.webp', { eager: true });
+const job = (name: string) => jobFiles[`../assets/jobs/${name}.jpg`].default;
+const community = (name: string) => communityFiles[`../assets/community/${name}.webp`].default;
+
+const gallery = [
+  { img: 'warehouse-hvac-unit-above-pallet-racking_05-05-2025', alt: 'Rooftop-fed HVAC unit above pallet racking in a warehouse' },
+  { img: 'insulated-duct-interior-post-cleaning-1_05-05-2025', alt: 'Insulated duct interior after cleaning' },
+  { img: 'return-air-grille-dirty-straight-on_05-05-2025', alt: 'Return air grille before cleaning' },
+  { img: 'plenum-box-duct-liner-inspection_05-05-2025', alt: 'Plenum box duct liner during inspection' },
+  { img: 'perforated-ceiling-supply-diffuser-1_05-05-2025', alt: 'Perforated ceiling supply diffuser' },
+  { img: 'duct-interior-light-tack-tape-1_11-03-2025', alt: 'Duct interior during restoration work' },
+  { img: 'flex-duct-interior-inspection-1_05-05-2025', alt: 'Flex duct interior during inspection' },
+  { img: 'insulated-duct-interior-junction_11-04-2025', alt: 'Insulated duct junction interior' },
+];
 
 const posts = (await getCollection('blog')).filter(p => !p.data.draft);
 const now = Date.now();
@@ -40,10 +58,10 @@ const governmentFacts = [
 ];
 
 const steps = [
-  { title: 'Diagnose', body: 'Technicians perform airflow testing, coil inspection, static pressure checks, and IAQ assessments.', img: '/images/jobs/evaporator-coil-housing-access-panel_11-04-2025.jpg', alt: 'Evaporator coil housing with access panel open for inspection' },
-  { title: 'Document', body: 'We provide detailed before-photos, findings, compliance notes, and transparent reporting.', img: '/images/jobs/rectangular-duct-interior-pre-cleaning_05-05-2025.jpg', alt: 'Rectangular duct interior before cleaning showing debris buildup' },
-  { title: 'Restore', body: 'Certified technicians restore coils, cooling towers, ducts, and mechanical components.', img: '/images/jobs/insulated-duct-interior-post-cleaning-2_05-05-2025.jpg', alt: 'Clean insulated duct interior after restoration' },
-  { title: 'Verify', body: 'After-photos, airflow recovery, and a full compliance closeout package.', img: '/images/jobs/clean-plenum-interior-new-liner_05-05-2025.jpg', alt: 'Clean plenum interior with new liner after restoration' },
+  { title: 'Diagnose', body: 'Technicians perform airflow testing, coil inspection, static pressure checks, and IAQ assessments.', img: 'evaporator-coil-housing-access-panel_11-04-2025', alt: 'Evaporator coil housing with access panel open for inspection' },
+  { title: 'Document', body: 'We provide detailed before-photos, findings, compliance notes, and transparent reporting.', img: 'rectangular-duct-interior-pre-cleaning_05-05-2025', alt: 'Rectangular duct interior before cleaning showing debris buildup' },
+  { title: 'Restore', body: 'Certified technicians restore coils, cooling towers, ducts, and mechanical components.', img: 'insulated-duct-interior-post-cleaning-2_05-05-2025', alt: 'Clean insulated duct interior after restoration' },
+  { title: 'Verify', body: 'After-photos, airflow recovery, and a full compliance closeout package.', img: 'clean-plenum-interior-new-liner_05-05-2025', alt: 'Clean plenum interior with new liner after restoration' },
 ];
 
 const industryOrder = ['government', 'healthcare', 'education'];
@@ -61,13 +79,14 @@ const homeFaqs = [
   { question: 'Do you work on homes?', answer: 'Yes, in Schuylkill County. Duct cleaning and indoor air quality work for homeowners runs through our residential service.' },
 ];
 
-const fieldDark = 'w-full bg-white border border-white rounded text-dark placeholder:text-slate px-3.5 py-2.5 text-base md:text-sm focus:outline-none focus:ring-2 focus:ring-mint';
-const fieldLight = 'w-full bg-white border-[1.5px] border-[#8592A6] rounded text-dark placeholder:text-[#8BA1AA] px-4 py-3 text-base md:text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/30';
+const fieldDark = 'w-full bg-white border border-white text-dark placeholder:text-slate px-3.5 py-2.5 text-base md:text-sm focus:outline-none focus:ring-2 focus:ring-mint';
+const fieldLight = 'w-full bg-white border-[1.5px] border-[#8592A6] text-dark placeholder:text-[#8BA1AA] px-4 py-3 text-base md:text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/30';
 const labelLight = 'block text-slate-deep text-[11px] font-semibold uppercase tracking-widest mb-1.5';
 ---
 <BaseLayout
   title="BAM | Building & Air Maintenance, Commercial HVAC Restoration"
   faqData={homeFaqs}
+  showMap={false}
   preloadImages={["/images/jobs/evaporator-coil-housing-access-panel_11-04-2025.jpg"]}
 >
 
@@ -77,14 +96,14 @@ const labelLight = 'block text-slate-deep text-[11px] font-semibold uppercase tr
       <img
         src="/images/jobs/evaporator-coil-housing-access-panel_11-04-2025.jpg"
         alt=""
-        class="w-full h-full object-cover opacity-25"
+        class="w-full h-full object-cover opacity-40"
         width="1200"
         height="900"
         loading="eager"
         fetchpriority="high"
         decoding="async"
       />
-      <div class="absolute inset-0 bg-gradient-to-r from-dark via-dark/85 to-dark/60"></div>
+      <div class="absolute inset-0 bg-gradient-to-r from-dark via-dark/80 to-dark/50"></div>
     </div>
 
     <div class="relative z-10 w-full max-w-[1440px] mx-auto px-6 md:px-12 lg:px-24 grid grid-cols-1 lg:grid-cols-[1.05fr_0.95fr] gap-10 lg:gap-14 items-center">
@@ -106,7 +125,7 @@ const labelLight = 'block text-slate-deep text-[11px] font-semibold uppercase tr
         <div class="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3 sm:gap-5">
           <a
             href={`tel:${siteConfig.phoneRaw}`}
-            class="inline-flex items-center justify-center px-8 py-4 bg-mint text-primary font-bold text-xs tracking-widest uppercase whitespace-nowrap rounded-sm no-underline hover:bg-white transition-colors"
+            class="inline-flex items-center justify-center px-8 py-4 bg-mint text-primary font-bold text-xs tracking-widest uppercase whitespace-nowrap no-underline hover:bg-white transition-colors"
           >
             Call {siteConfig.phone}
           </a>
@@ -117,7 +136,7 @@ const labelLight = 'block text-slate-deep text-[11px] font-semibold uppercase tr
       </div>
 
       <div class="w-full">
-        <form name="site-visit-quick" method="POST" action="/thank-you/" data-netlify="true" netlify-honeypot="bot-field" class="bg-[#0E1413] border border-white/15 rounded-lg p-6 md:p-8 space-y-4">
+        <form name="site-visit-quick" method="POST" action="/thank-you/" data-netlify="true" netlify-honeypot="bot-field" class="bg-dark border border-white/20 p-6 md:p-8 space-y-4">
           <input type="hidden" name="form-name" value="site-visit-quick" />
           <input type="hidden" name="inquiry_type" value="site-visit" />
           <p class="hidden"><label>Don't fill this out: <input name="bot-field" /></label></p>
@@ -146,7 +165,7 @@ const labelLight = 'block text-slate-deep text-[11px] font-semibold uppercase tr
             <option value="other">Other</option>
           </select>
 
-          <button type="submit" class="w-full inline-flex items-center justify-center font-bold tracking-widest text-xs py-4 px-8 rounded-sm bg-primary text-white border border-primary hover:bg-white hover:text-primary transition-colors">
+          <button type="submit" class="w-full inline-flex items-center justify-center font-bold tracking-widest text-xs py-4 px-8 bg-primary text-white border border-primary hover:bg-white hover:text-primary transition-colors">
             REQUEST SITE VISIT
           </button>
           <p class="text-light-grey/70 text-xs text-center leading-snug">No obligation. We respond within one business day.</p>
@@ -194,8 +213,42 @@ const labelLight = 'block text-slate-deep text-[11px] font-semibold uppercase tr
     </div>
   </section>
 
+  <!-- WHO WE ARE -->
+  <section class="bg-ice py-14 md:py-20 border-b border-light-grey">
+    <div class="max-w-[1440px] mx-auto px-6 md:px-12 lg:px-24 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
+      <div class="lg:col-span-7 grid grid-cols-2 gap-3 md:gap-4">
+        <figure class="col-span-2">
+          <Image src={community('bam-leadership-group')} alt="BAM ownership with Pennsylvania Secretary of Labor & Industry Nancy Walker and Schuylkill Chamber of Commerce leadership" widths={[640, 960, 1400]} sizes="(min-width: 1024px) 55vw, 92vw" loading="eager" class="w-full aspect-[16/9] object-cover object-[center_top] border border-light-grey" />
+          <figcaption class="text-slate text-xs mt-2">BAM ownership with Pennsylvania Secretary of Labor &amp; Industry Nancy Walker.</figcaption>
+        </figure>
+        <Image src={community('bam-podium-forum')} alt="Travis McCormick of BAM speaking at the Schuylkill Chamber Business Executive Forum" widths={[320, 480, 700]} sizes="(min-width: 1024px) 27vw, 45vw" class="w-full aspect-[3/2] object-cover object-[center_top] border border-light-grey" />
+        <Image src={community('bam-secretary-conversation')} alt="BAM team members speaking with Pennsylvania Secretary of Labor & Industry Nancy Walker" widths={[320, 480, 700]} sizes="(min-width: 1024px) 27vw, 45vw" class="w-full aspect-[3/2] object-cover object-[center_top] border border-light-grey" />
+      </div>
+
+      <div class="lg:col-span-5">
+        <p class="text-primary/70 font-bold text-xs tracking-[0.25em] uppercase mb-4">Who we are</p>
+        <h2 class="text-3xl md:text-5xl font-black text-primary tracking-tighter uppercase leading-[0.95] mb-5">
+          <span class="whitespace-nowrap">Run by</span> <span class="whitespace-nowrap">technicians</span>
+        </h2>
+        <p class="text-slate-deep text-base md:text-lg leading-relaxed mb-4">
+          The people who run BAM are the techs, too. We know what it takes to do the job right. Our standard is to do no harm and leave the facility better than we found it.
+        </p>
+        <p class="text-slate-deep text-base leading-relaxed mb-7">
+          BAM is proud to call Schuylkill County home. We sponsored the Schuylkill Chamber of Commerce Business Executive Forum, where our team joined Pennsylvania Secretary of Labor &amp; Industry Nancy Walker for the keynote.
+        </p>
+        <div class="flex flex-col sm:flex-row sm:items-center gap-4">
+          <a href="/about/" class="inline-flex items-center justify-center px-7 py-3.5 bg-primary text-white font-bold text-xs uppercase tracking-[0.18em] whitespace-nowrap no-underline hover:bg-[#1e483b] transition-colors">About BAM</a>
+          <a href="https://www.schuylkillchamber.com/" target="_blank" rel="noopener" class="group inline-flex items-center gap-3 no-underline">
+            <img src="/accreditations/schuylkill-chamber.webp" alt="Schuylkill Chamber of Commerce" width="104" height="112" class="h-11 w-auto object-contain" />
+            <span class="text-primary text-sm font-bold underline underline-offset-4 decoration-primary/40 group-hover:decoration-primary">Schuylkill Chamber sponsor and member</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- WHAT WE REFURBISH -->
-  <section id="services" class="bg-ice py-14 md:py-20 border-b border-light-grey">
+  <section id="services" class="bg-white py-14 md:py-20 border-b border-light-grey">
     <div class="max-w-[1440px] mx-auto px-6 md:px-12 lg:px-24 grid grid-cols-1 lg:grid-cols-[0.9fr_1.1fr] gap-10 lg:gap-16 items-stretch">
       <div class="flex flex-col">
         <p class="text-primary/70 font-bold text-xs tracking-[0.25em] uppercase mb-4">What we refurbish</p>
@@ -206,7 +259,7 @@ const labelLight = 'block text-slate-deep text-[11px] font-semibold uppercase tr
           Corrosion, scale and fouled coils are repairable. We do that work on site and photograph the equipment before and after, so you can show what was done.
         </p>
         <figure class="mt-auto">
-          <img src="/images/jobs/evaporator-coil-fins-closeup_11-04-2025.jpg" alt="Evaporator coil fins on a BAM job" width="1200" height="900" loading="lazy" decoding="async" class="w-full h-56 md:h-64 object-cover rounded-lg border border-light-grey" />
+          <Image src={job('evaporator-coil-fins-closeup_11-04-2025')} alt="Evaporator coil fins on a BAM job" widths={[480, 720, 960]} sizes="(min-width: 1024px) 40vw, 92vw" class="w-full h-56 md:h-72 object-cover border border-light-grey" />
           <figcaption class="text-slate text-xs mt-2">Evaporator coil on a BAM job, November 2025.</figcaption>
         </figure>
       </div>
@@ -225,8 +278,8 @@ const labelLight = 'block text-slate-deep text-[11px] font-semibold uppercase tr
           ))}
         </ul>
         <div class="flex flex-col sm:flex-row gap-3 pt-7">
-          <a data-open-quote href="/contact/" class="inline-flex items-center justify-center px-7 py-3.5 bg-primary text-white font-bold text-xs uppercase tracking-[0.18em] whitespace-nowrap rounded-sm no-underline hover:bg-[#1e483b] transition-colors">Request a Site Visit</a>
-          <a href="/services/" class="inline-flex items-center justify-center px-7 py-3.5 border border-primary/40 text-primary font-bold text-xs uppercase tracking-[0.18em] whitespace-nowrap rounded-sm no-underline hover:border-primary transition-colors">All Services</a>
+          <a data-open-quote href="/contact/" class="inline-flex items-center justify-center px-7 py-3.5 bg-primary text-white font-bold text-xs uppercase tracking-[0.18em] whitespace-nowrap no-underline hover:bg-[#1e483b] transition-colors">Request a Site Visit</a>
+          <a href="/services/" class="inline-flex items-center justify-center px-7 py-3.5 border border-primary/40 text-primary font-bold text-xs uppercase tracking-[0.18em] whitespace-nowrap no-underline hover:border-primary transition-colors">All Services</a>
         </div>
       </div>
     </div>
@@ -244,8 +297,8 @@ const labelLight = 'block text-slate-deep text-[11px] font-semibold uppercase tr
           BAM is a PA COSTARS vendor. Our crews have spent months at a time working inside secure government buildings, and every job closes with a record of what we found and what we did.
         </p>
         <div class="flex flex-col sm:flex-row gap-3">
-          <a href="/industries/government/" class="inline-flex items-center justify-center px-7 py-3.5 bg-mint text-primary font-bold text-xs uppercase tracking-[0.18em] whitespace-nowrap rounded-sm no-underline hover:bg-white transition-colors">Government Facility Services</a>
-          <a data-open-quote href="/contact/" class="inline-flex items-center justify-center px-7 py-3.5 border border-white/30 text-white font-bold text-xs uppercase tracking-[0.18em] whitespace-nowrap rounded-sm no-underline hover:border-white transition-colors">Request a Site Visit</a>
+          <a href="/industries/government/" class="inline-flex items-center justify-center px-7 py-3.5 bg-mint text-primary font-bold text-xs uppercase tracking-[0.18em] whitespace-nowrap no-underline hover:bg-white transition-colors">Government Facility Services</a>
+          <a data-open-quote href="/contact/" class="inline-flex items-center justify-center px-7 py-3.5 border border-white/30 text-white font-bold text-xs uppercase tracking-[0.18em] whitespace-nowrap no-underline hover:border-white transition-colors">Request a Site Visit</a>
         </div>
       </div>
 
@@ -269,12 +322,41 @@ const labelLight = 'block text-slate-deep text-[11px] font-semibold uppercase tr
       <ol class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-8">
         {steps.map((step, i) => (
           <li>
-            <img src={step.img} alt={step.alt} width="1200" height="900" loading="lazy" decoding="async" class="w-full aspect-[4/3] object-cover rounded-lg border border-light-grey mb-4" />
+            <Image src={job(step.img)} alt={step.alt} widths={[320, 480, 640]} sizes="(min-width: 1024px) 22vw, (min-width: 640px) 45vw, 92vw" class="w-full aspect-[4/3] object-cover border border-light-grey mb-4" />
             <h3 class="text-primary text-xl font-bold tracking-tight mb-2">{i + 1}. {step.title}</h3>
             <p class="text-slate-deep text-[15px] leading-relaxed">{step.body}</p>
           </li>
         ))}
       </ol>
+    </div>
+  </section>
+
+  <!-- FROM OUR JOBS -->
+  <section class="bg-ice py-14 md:py-20 border-b border-light-grey">
+    <div class="max-w-[1440px] mx-auto px-6 md:px-12 lg:px-24">
+      <p class="text-primary/70 font-bold text-xs tracking-[0.25em] uppercase mb-4">From our jobs</p>
+      <h2 class="text-3xl md:text-5xl font-black text-primary tracking-tighter uppercase leading-[0.95] mb-10">Photos from the field</h2>
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
+        {gallery.map(photo => (
+          <Image src={job(photo.img)} alt={photo.alt} widths={[240, 360, 480, 640]} sizes="(min-width: 1024px) 22vw, 46vw" class="w-full aspect-[4/3] object-cover border border-light-grey" />
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- SERVICE AREA -->
+  <section id="service-area" class="bg-dark py-14 md:py-20">
+    <div class="max-w-[1440px] mx-auto px-6 md:px-12 lg:px-24">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 lg:gap-16 items-end mb-10">
+        <div>
+          <p class="text-mint font-bold text-xs tracking-[0.25em] uppercase mb-4">Service area</p>
+          <h2 class="text-3xl md:text-5xl font-black text-white tracking-tighter uppercase leading-[0.95]">Where we work</h2>
+        </div>
+        <p class="text-light-grey text-base md:text-lg leading-relaxed">
+          Commercial and institutional work across Pennsylvania, New Jersey, Maryland, Delaware and Southern New York. Residential service at home in Schuylkill County.
+        </p>
+      </div>
+      <ServiceAreaMap />
     </div>
   </section>
 
@@ -284,7 +366,7 @@ const labelLight = 'block text-slate-deep text-[11px] font-semibold uppercase tr
       <p class="text-primary/70 font-bold text-xs tracking-[0.25em] uppercase mb-4">Industries</p>
       <h2 class="text-3xl md:text-5xl font-black text-primary tracking-tighter uppercase leading-[0.95] mb-10">Who we work for</h2>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-px bg-light-grey border border-light-grey rounded-lg overflow-hidden">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-px bg-light-grey border border-light-grey overflow-hidden">
         {industries.map(industry => (
           <a href={`/industries/${industry.slug}/`} class="group flex items-center justify-between gap-3 bg-white px-5 py-5 no-underline hover:bg-primary transition-colors">
             <span class="text-primary group-hover:text-white font-bold text-[15px] leading-snug transition-colors">{industry.title}</span>
@@ -310,7 +392,7 @@ const labelLight = 'block text-slate-deep text-[11px] font-semibold uppercase tr
         <p class="text-slate-deep text-base md:text-lg leading-relaxed mb-7 max-w-md">
           ASHRAE 170, ASHRAE 62.1 and Joint Commission requirements, written out with the tables you need. Free to read.
         </p>
-        <a href="/blog/" class="inline-flex items-center justify-center px-7 py-3.5 border border-primary/40 text-primary font-bold text-xs uppercase tracking-[0.18em] whitespace-nowrap rounded-sm no-underline hover:border-primary transition-colors">All Articles</a>
+        <a href="/blog/" class="inline-flex items-center justify-center px-7 py-3.5 border border-primary/40 text-primary font-bold text-xs uppercase tracking-[0.18em] whitespace-nowrap no-underline hover:border-primary transition-colors">All Articles</a>
       </div>
 
       <ol class="border-t border-primary/20">
@@ -327,40 +409,11 @@ const labelLight = 'block text-slate-deep text-[11px] font-semibold uppercase tr
   </section>
 
   <!-- VIDEO -->
-  <section class="bg-dark py-14 md:py-20">
-    <div class="max-w-4xl mx-auto px-6 md:px-12">
-      <h2 class="text-3xl md:text-5xl font-black text-white tracking-tighter uppercase leading-[0.95] mb-8 text-center">BAM on a commercial job</h2>
-      <div class="rounded-lg overflow-hidden border border-white/15">
-        <YouTubeEmbed videoId="eSpw4Bh5qFU" title="BAM, Kline Commercial" poster="/images/yt/kline-commercial.webp" />
-      </div>
-    </div>
-  </section>
-
-  <!-- WHO WE ARE -->
   <section class="bg-ice py-14 md:py-20 border-b border-light-grey">
-    <div class="max-w-[1440px] mx-auto px-6 md:px-12 lg:px-24 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
-      <div class="lg:col-span-5">
-        <p class="text-primary/70 font-bold text-xs tracking-[0.25em] uppercase mb-4">Who we are</p>
-        <h2 class="text-3xl md:text-5xl font-black text-primary tracking-tighter uppercase leading-[0.95] mb-5">
-          <span class="whitespace-nowrap">Run by</span> <span class="whitespace-nowrap">technicians</span>
-        </h2>
-        <p class="text-slate-deep text-base md:text-lg leading-relaxed mb-4">
-          The people who run BAM are the techs, too. We know what it takes to do the job right. Our standard is to do no harm and leave the facility better than we found it.
-        </p>
-        <p class="text-slate-deep text-base leading-relaxed mb-7">
-          BAM is proud to call Schuylkill County home. We sponsored the Schuylkill Chamber of Commerce Business Executive Forum, where our team joined Pennsylvania Secretary of Labor &amp; Industry Nancy Walker for the keynote.
-        </p>
-        <a href="https://www.schuylkillchamber.com/" target="_blank" rel="noopener" class="group inline-flex items-center gap-4 no-underline">
-          <img src="/accreditations/schuylkill-chamber.webp" alt="Schuylkill Chamber of Commerce" width="104" height="112" class="h-12 w-auto object-contain" />
-          <span class="text-primary text-sm font-bold underline underline-offset-4 decoration-primary/40 group-hover:decoration-primary">Sponsor and member of the Schuylkill Chamber</span>
-        </a>
-      </div>
-
-      <div class="lg:col-span-7 grid grid-cols-2 gap-3 md:gap-4">
-        <img src="/images/community/bam-leadership-group.webp" alt="The BAM team with Pennsylvania Secretary of Labor & Industry Nancy Walker and Schuylkill Chamber of Commerce leadership" width="1400" height="933" loading="lazy" decoding="async" class="w-full aspect-[3/2] object-cover object-[center_top] rounded-lg border border-light-grey" />
-        <img src="/images/community/bam-podium-forum.webp" alt="Travis McCormick of BAM speaking at the Schuylkill Chamber Business Executive Forum" width="1400" height="933" loading="lazy" decoding="async" class="w-full aspect-[3/2] object-cover object-[center_top] rounded-lg border border-light-grey" />
-        <img src="/images/community/bam-secretary-conversation.webp" alt="BAM team members speaking with Pennsylvania Secretary of Labor & Industry Nancy Walker" width="1400" height="933" loading="lazy" decoding="async" class="w-full aspect-[3/2] object-cover object-[center_top] rounded-lg border border-light-grey" />
-        <img src="/images/community/business-executive-forum-sign.webp" alt="Building and Air Maintenance sponsorship signage at the Business Executive Forum" width="1400" height="933" loading="lazy" decoding="async" class="w-full aspect-[3/2] object-cover rounded-lg border border-light-grey" />
+    <div class="max-w-4xl mx-auto px-6 md:px-12">
+      <h2 class="text-3xl md:text-5xl font-black text-primary tracking-tighter uppercase leading-[0.95] mb-8 text-center">BAM on a commercial job</h2>
+      <div class="rounded-lg overflow-hidden border border-light-grey">
+        <YouTubeEmbed videoId="eSpw4Bh5qFU" title="BAM, Kline Commercial" poster="/images/yt/kline-commercial.webp" />
       </div>
     </div>
   </section>
@@ -388,7 +441,7 @@ const labelLight = 'block text-slate-deep text-[11px] font-semibold uppercase tr
         </p>
       </div>
 
-      <div class="w-full bg-ice border border-light-grey rounded-lg p-6 md:p-8">
+      <div class="w-full bg-ice border border-light-grey p-6 md:p-8">
         <h3 class="text-primary font-bold text-lg uppercase tracking-[0.08em] mb-6">Site visit request</h3>
 
         <form name="site-visit" method="POST" action="/thank-you/" data-netlify="true" netlify-honeypot="bot-field">
@@ -445,7 +498,7 @@ const labelLight = 'block text-slate-deep text-[11px] font-semibold uppercase tr
             </div>
           </div>
 
-          <button type="submit" class="mt-6 w-full px-8 py-4 bg-primary text-white font-bold tracking-[0.2em] uppercase rounded-sm text-sm hover:bg-[#1e483b] transition-colors">
+          <button type="submit" class="mt-6 w-full px-8 py-4 bg-primary text-white font-bold tracking-[0.2em] uppercase text-sm hover:bg-[#1e483b] transition-colors">
             Schedule Site Visit
           </button>
         </form>

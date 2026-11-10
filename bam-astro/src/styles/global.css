@@ -14,14 +14,25 @@ html {
 }
 
 @theme {
-  --color-dark: #0B1110;
+  --color-dark: #12251F;
   --color-primary: #265A4A;
   --color-mint: #A7D7C5;
-  --color-ice: #F7F9F8;
-  --color-light-grey: #D7DDDA;
-  --color-slate: #5E7A86;
-  --color-slate-deep: #41555D;
-  --color-offwhite: #F7F9F8;
+  --color-ice: #F6F5F1;
+  --color-light-grey: #DBDAD3;
+  --color-slate: #5F6F69;
+  --color-slate-deep: #3F4B47;
+  --color-offwhite: #F6F5F1;
+
+  /* Hard angles sitewide: every rounded-* utility renders square.
+     rounded-full is untouched so round logos and radio dots stay round. */
+  --radius-xs: 0;
+  --radius-sm: 0;
+  --radius-md: 0;
+  --radius-lg: 0;
+  --radius-xl: 0;
+  --radius-2xl: 0;
+  --radius-3xl: 0;
+  --radius-4xl: 0;
 
   /* Residential silo tokens. Used inside `[data-theme="residential"]` scope.
      CLEAN LIGHT THEME: a true light-mode inversion of the commercial dark theme.
@@ -68,7 +79,7 @@ html {
    the border, radius, and horizontal scroll; the table itself fills it. */
 .prose .table-wrap {
   border: 1px solid var(--color-light-grey);
-  border-radius: 0.5rem;
+  border-radius: 0;
   overflow-x: auto;
   background-color: #fff;
   margin-top: 1.75em;
@@ -121,7 +132,7 @@ html {
 
 body {
   font-family: 'Inter', sans-serif;
-  background-color: #F7F9F8;
+  background-color: #F6F5F1;
   color: #265A4A;
 }
 
@@ -262,7 +273,7 @@ body {
   position: relative;
   background-color: #FFFFFF;
   border: 1px solid var(--color-warm-line);
-  border-radius: 16px;
+  border-radius: 0;
   padding: 1.5rem;
   overflow: hidden;
   transition: border-color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
@@ -294,8 +305,12 @@ body {
   justify-content: center;
   width: 44px;
   height: 44px;
-  border-radius: 12px;
+  border-radius: 0;
   background-color: rgba(167, 215, 197, 0.25);
   color: var(--color-sage-deep);
   margin-bottom: 1rem;
 }
+
+/* Bare `rounded` is a fixed 0.25rem in Tailwind 4, so the theme radius
+   override above does not reach it. Unlayered, so it wins over utilities. */
+.rounded { border-radius: 0; }
